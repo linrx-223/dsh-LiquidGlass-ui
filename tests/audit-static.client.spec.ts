@@ -326,4 +326,16 @@ describe('U1 / U2 / U3 — global UI layer contract', () => {
       expect(matches(className), className).toBe(false)
     }
   })
+
+  it('restores an opaque sticky-header paint on the host plugin page without clipping content', () => {
+    // The host header paints its ::before from --dsw-alias-bg-base. The theme
+    // makes that token translucent for glass surfaces; scoped to the sticky
+    // header, the paint must stay opaque in both schemes so cards scrolling
+    // underneath do not show through the title and tabs.
+    const anchor = globalCss.indexOf("[class*='_pageBar'][data-natural]")
+    expect(anchor).toBeGreaterThan(-1)
+    const block = globalCss.slice(globalCss.indexOf('{', anchor) + 1, globalCss.indexOf('}', anchor))
+    expect(block).toMatch(/--dsw-alias-bg-base:\s*light-dark\(var\(--dsw-static-neutral-bluish-00\), var\(--dsw-static-neutral-bluish-950\)\)/)
+    expect(block).not.toMatch(/overflow|visibility|opacity|display|clip|mask/)
+  })
 })

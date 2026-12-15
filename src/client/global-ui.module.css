@@ -829,6 +829,15 @@ html[data-dsu-active='1'] [class*='dsh-synapse-switch'] button[aria-pressed='tru
   color: var(--dsw-alias-label-primary);
 }
 
+/* ── 宿主插件管理页 ─────────────────────────────────────────────────────── */
+
+/* 吸顶头用 ::before 的 --dsw-alias-bg-base 盖住从下方滚过的卡片。主题把
+   该令牌改成了半透明，标题和标签就会与卡片文字叠在一起；只在这条吸顶栏
+   上恢复宿主原本的不透明底色，不改全局令牌，也不裁剪或隐藏滚动内容。 */
+html[data-dsu-active='1'] [class*='_pageBar'][data-natural] {
+  --dsw-alias-bg-base: light-dark(var(--dsw-static-neutral-bluish-00), var(--dsw-static-neutral-bluish-950));
+}
+
 /* ── 动效与可达性 ───────────────────────────────────────────────────────── */
 
 html[data-dsu-active='1'] button[class*='_newSession'],
