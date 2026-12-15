@@ -7,6 +7,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
 
 const read = (rel: string): string => readFileSync(resolve(process.cwd(), rel), 'utf8')
@@ -165,7 +166,14 @@ describe('L9 / L11 — narrow-pane breakpoints and size clamps', () => {
 
   it('clamps the left tooltip and the slider width', () => {
     expect(historyTsx).toContain('Math.min(leftAnchor + STRIP_WIDTH + TOOLTIP_GAP')
-    expect(lgPanelCss).toContain('width: min(170px, 40%)')
+    // GlassSlider's own root is width:100%. Inside the auto-width inline-flex
+    // control that percentage has no definite containing width and resolves
+    // to zero, so the row has to give the slider a real width. The compound
+    // selector makes that win regardless of stylesheet import order.
+    expect(lgPanelTsx).toContain('className={css.lgRange}')
+    expect(lgPanelCss).toMatch(/\.lgControl \.lgRange \{[^}]*width: 160px/)
+    expect(lgPanelCss).not.toContain('width: min(170px, 40%)')
+    expect(lgPanelCss).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.lgControl \.lgRange \{[^}]*flex: 1 1 auto/)
   })
 })
 
@@ -295,5 +303,27 @@ describe('U1 / U2 / U3 — global UI layer contract', () => {
     }
     // 阴影不能用 light-dark()（它只返回颜色），必须按明暗两套赋值。
     expect(globalCss).not.toMatch(/--dsu-ui-shadow:\s*light-dark\(/)
+  })
+
+  it('skins only a `_card` class token, not every host class sharing its prefix', () => {
+    // Agent-preset cards are Wsg8iW_card with sub-parts Wsg8iW_cardHead,
+    // cardIdentity, cardDesc, cardFoot ... A bare [class*='_card'] matches
+    // all of them and turns every sub-block into its own glass card.
+    const line = globalCss.split('\n').find(l => l.includes("[role='dialog'] :is(") && l.includes('_card'))
+    expect(line).toBeDefined()
+    const selector = line!.trim().replace(/\s*\{$/, '')
+    const { window } = new JSDOM('<!doctype html><html data-dsu-active="1"><body><div role="dialog"></div></body></html>')
+    const dialog = window.document.querySelector('[role="dialog"]')!
+    const matches = (className: string): boolean => {
+      const el = window.document.createElement('div')
+      el.className = className
+      dialog.append(el)
+      return el.matches(selector)
+    }
+    expect(matches('Wsg8iW_card')).toBe(true)
+    expect(matches('Wsg8iW_card Wsg8iW_cardActive')).toBe(true)
+    for (const className of ['Wsg8iW_cardMain', 'Wsg8iW_cardHead', 'Wsg8iW_cardIdentity', 'Wsg8iW_cardName', 'Wsg8iW_cardId', 'Wsg8iW_cardDesc', 'Wsg8iW_cardFoot', 'Wsg8iW_cardHelp']) {
+      expect(matches(className), className).toBe(false)
+    }
   })
 })

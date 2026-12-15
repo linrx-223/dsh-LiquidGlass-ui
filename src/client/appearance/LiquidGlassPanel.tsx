@@ -209,6 +209,7 @@ export function LiquidGlassPanel({
               return row(css.lgSliderRow, slider.title, slider.desc, (
                 <div className={css.lgControl}>
                   <GlassSlider
+                    className={css.lgRange}
                     min={slider.min}
                     max={slider.max}
                     step={slider.step}

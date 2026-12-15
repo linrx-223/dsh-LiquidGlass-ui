@@ -138,25 +138,28 @@
 }
 
 .lgControl {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
+  /* The glass lens paints outside the measured track (up to 0.44 of its
+     pressed half-width on each side). Reserve that halo so it never covers
+     the description on the left or the readout on the right. */
+  padding-inline: 6px 14px;
 }
 
-.lgRange {
-  width: min(170px, 40%);
-  min-width: 96px;
-  accent-color: var(--dsw-alias-brand-primary);
-  cursor: pointer;
-}
-
-.lgRange:disabled {
-  cursor: default;
+/* Doubled with the control in the selector so the width wins over the
+   GlassSlider root's own width:100%, regardless of module stylesheet order. */
+.lgControl .lgRange {
+  flex: none;
+  width: 160px;
+  min-width: 0;
 }
 
 .lgValue {
+  flex: none;
   min-width: 3ch;
   text-align: right;
   font-size: 12px;
@@ -166,6 +169,7 @@
 }
 
 .lgUnit {
+  flex: none;
   min-width: 2ch;
   font-size: 11px;
   line-height: 16px;
@@ -228,7 +232,7 @@
     width: 100%;
   }
 
-  .lgRange {
+  .lgControl .lgRange {
     flex: 1 1 auto;
     width: auto;
   }

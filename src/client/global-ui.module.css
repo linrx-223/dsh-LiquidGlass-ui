@@ -760,7 +760,12 @@ html[data-dsu-active='1'] [role='dialog'] nav button[aria-current='true'] [class
 
 /* 弹窗内宿主卡片（账号 / 余额 / 各分区）：统一玻璃底 + 描边。
    排除插件自己的 CSS Module（它们的类名以模块名开头，自带 GlassCard 表面）。 */
-html[data-dsu-active='1'] [role='dialog'] [class*='_card']:not([class*='AppearanceSection']):not([class*='MarketplaceTab']):not([class*='GlassControls']):not([class*='LiquidGlassPanel']) {
+/* Match a class token that ends in `_card` (Wsg8iW_card, ...), not every
+   descendant whose module class merely starts with that prefix (cardHead,
+   cardIdentity, cardDesc, cardFoot ...). The bare substring selector skinned
+   every sub-block of a host card as its own glass card. `$=` covers the last
+   token, `*='_card '` covers it when another class follows (cardActive ...). */
+html[data-dsu-active='1'] [role='dialog'] :is([class$='_card'], [class*='_card ']):not([class*='AppearanceSection']):not([class*='MarketplaceTab']):not([class*='GlassControls']):not([class*='LiquidGlassPanel']) {
   border-radius: 14px;
   background: var(--dsu-ui-fill-1);
   box-shadow: inset 0 0 0 1px var(--dsu-ui-rim), inset 0 1px 0 rgb(255 255 255 / 0.06);
