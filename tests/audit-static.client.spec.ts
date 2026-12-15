@@ -338,4 +338,17 @@ describe('U1 / U2 / U3 — global UI layer contract', () => {
     expect(block).toMatch(/--dsw-alias-bg-base:\s*light-dark\(var\(--dsw-static-neutral-bluish-00\), var\(--dsw-static-neutral-bluish-950\)\)/)
     expect(block).not.toMatch(/overflow|visibility|opacity|display|clip|mask/)
   })
+
+  it('feeds the embedded dsh-market sticky layers an opaque base through their own variables', () => {
+    // dsh-market's embedded header and category bar are sticky below the host
+    // bar and fall back to the same translucent --dsw-alias-bg-base. It exposes
+    // --dshm-sticky-bg / --dshm-stuck-bg for overriding that paint; leave them
+    // unset and cards scrolling underneath still show through both rows.
+    const anchor = globalCss.indexOf("[data-dsh-market-plugins-tab='true']")
+    expect(anchor).toBeGreaterThan(-1)
+    const block = globalCss.slice(globalCss.indexOf('{', anchor) + 1, globalCss.indexOf('}', anchor))
+    expect(block).toMatch(/--dshm-sticky-bg:\s*light-dark\(var\(--dsw-static-neutral-bluish-00\), var\(--dsw-static-neutral-bluish-950\)\)/)
+    expect(block).toMatch(/--dshm-stuck-bg:\s*var\(--dshm-sticky-bg\)/)
+    expect(block).not.toMatch(/overflow|visibility|opacity|display|clip|mask/)
+  })
 })

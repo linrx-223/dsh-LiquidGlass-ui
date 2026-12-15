@@ -838,6 +838,15 @@ html[data-dsu-active='1'] [class*='_pageBar'][data-natural] {
   --dsw-alias-bg-base: light-dark(var(--dsw-static-neutral-bluish-00), var(--dsw-static-neutral-bluish-950));
 }
 
+/* dsh-market 嵌在宿主「插件」页时，自带的标题栏和分类栏也是粘性层，并
+   把 --dshm-sticky-bg / --dshm-stuck-bg 兜底到同一个半透明令牌。它预留了
+   这两个覆盖变量却没有赋值；显式给出宿主同款不透明底色，三层吸顶头才能
+   连成完整的遮挡带。只作用于嵌入式市场根节点，不隐藏或裁剪卡片内容。 */
+html[data-dsu-active='1'] [data-dsh-market-plugins-tab='true'] {
+  --dshm-sticky-bg: light-dark(var(--dsw-static-neutral-bluish-00), var(--dsw-static-neutral-bluish-950));
+  --dshm-stuck-bg: var(--dshm-sticky-bg);
+}
+
 /* ── 动效与可达性 ───────────────────────────────────────────────────────── */
 
 html[data-dsu-active='1'] button[class*='_newSession'],
