@@ -1,6 +1,6 @@
 /**
- * Package-owned invariant companion for `@linrx-223/dsh-messy-ui`.
- * @module @linrx-223/dsh-messy-ui/invariant
+ * Package-owned invariant companion for `@linrx-223/dsh-LiquidGlass-ui`.
+ * @module @linrx-223/dsh-LiquidGlass-ui/invariant
  */
 import type { Context } from '@deepseek-ai/cordis';
 /** Cordis companion plugin name. */

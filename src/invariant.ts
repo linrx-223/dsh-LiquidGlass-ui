@@ -1,13 +1,13 @@
 /**
- * Package-owned invariant companion for `@linrx-223/dsh-messy-ui`.
- * @module @linrx-223/dsh-messy-ui/invariant
+ * Package-owned invariant companion for `@linrx-223/dsh-LiquidGlass-ui`.
+ * @module @linrx-223/dsh-LiquidGlass-ui/invariant
  */
 
 /* jscpd:ignore-start */
 import type { Context } from '@deepseek-ai/cordis'
 import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
 
-const PACKAGE_NAME = '@linrx-223/dsh-messy-ui'
+const PACKAGE_NAME = '@linrx-223/dsh-LiquidGlass-ui'
 
 /** Cordis companion plugin name. */
 export const name = 'messy-ui-invariant'

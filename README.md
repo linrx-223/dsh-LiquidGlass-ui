@@ -1,4 +1,6 @@
-# DSH Messy UI · v1.40.1
+# DSH LiquidGlass UI · v1.40.1
+
+让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
 <div align="center">
 
@@ -14,13 +16,13 @@
 
 ### 简介
 
-Dsh-messy-ui 是 DSH Web 客户端的纯前端外观与效率插件：外观实时预览与一键预设画廊、液态玻璃材质与同源玻璃控件、可自定义快捷键、用量统计、动效、浮动历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
+Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外观实时预览与一键预设画廊、液态玻璃材质与同源玻璃控件、可自定义快捷键、用量统计、动效、浮动历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
 插件由七个**相互独立**的功能模块组成：`appearance`（外观）、`shortcuts`（快捷键）、`usage`（用量）、`history`（历史条）、`markdown`（用户消息 Markdown）、`marketplace`（插件市场）、`motion`（动效）。可在插件配置里用 `features` 白名单选择要安装的功能：
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     features: [appearance, shortcuts, usage]   # 只安装外观 + 快捷键 + 用量
 ```
@@ -58,14 +60,14 @@ Dsh-messy-ui 是 DSH Web 客户端的纯前端外观与效率插件：外观实�
 方式一（推荐）：通过 DSH 插件中心或命令行安装：
 
 ```bash
-dsh plugin --profile web add git+https://github.com/linrx-223/dsh-messy-ui.git
+dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui.git
 ```
 
 方式二：手动在 Web profile 的补丁层加入浏览器 roster 行 —— `~/.dsh/profiles/web/cordis.patch.yml`（或你 profile 中对应的 `dsh.client` roster）：
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     preset: 'ink-teal'        # 选择预设；下面任意字段会覆盖它
     wallpaper: '/my-wall.jpg'
@@ -282,7 +284,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-messy-ui.git
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     features: [appearance, shortcuts, usage, history, markdown, motion, marketplace]
     preset: 'ink-teal'
@@ -475,7 +477,7 @@ pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏
 - 构建已自包含（`tsdown.config.ts` 不引用仓库外文件）。`pnpm build` 允许 `tsc` 在公共 npm 的 `@deepseek-ai/*` 版本偏差下继续产出（rolldown 转译不做类型检查）；测试与产物回归是主要验收面。
 - 客户端产物必须是**单文件** `lib/client.js`；出现动态 `import()` 生成的 `usage-overlay-*.js` 之类 chunk 时，插件加载器不会加载它们。
 - CSS Module 构建保持 `minifyWhitespace + minifySyntax`，不要改回 `minify: true`，否则类名会压缩成 `e` / `i` 并跨文件碰撞。
-- pnpm 的 `file:` 依赖是拷贝而不是软链：重建后把 `lib/client.js`、`lib/client.js.map`、`lib/index.js` 同步到 profile 的 `node_modules/@linrx-223/dsh-messy-ui/lib/`。
+- pnpm 的 `file:` 依赖是拷贝而不是软链：重建后把 `lib/client.js`、`lib/client.js.map`、`lib/index.js` 同步到 profile 的 `node_modules/@linrx-223/dsh-LiquidGlass-ui/lib/`。
 - 本文截图均来自当前构建（DSH 0.2.2 桌面端、深色主题、1280×822 视口、1.5× DPR），未沿用旧版截图；预设画廊截图处于「预览中」状态，用于展示「当前」标记与即时应用效果。
 
 ---
@@ -538,13 +540,13 @@ MIT。视觉语言与部分算法参考以下 MIT 项目，上游文件保留其
 
 ### Overview
 
-Dsh-messy-ui is a pure front-end appearance and productivity plugin for the DSH web client: a live appearance preview with a one-click preset gallery, a liquid-glass material with a matching glass control kit, customizable keyboard shortcuts, usage statistics, motion, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
+Dsh-LiquidGlass-ui is a pure front-end appearance and productivity plugin for the DSH web client: a live appearance preview with a one-click preset gallery, a liquid-glass material with a matching glass control kit, customizable keyboard shortcuts, usage statistics, motion, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
 
 The plugin is composed of seven **independent** feature modules: `appearance`, `shortcuts`, `usage`, `history`, `markdown`, `marketplace`, and `motion`. Use the `features` whitelist in the plugin config to choose which to install:
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     features: [appearance, shortcuts, usage]   # install only appearance + shortcuts + usage
 ```
@@ -582,14 +584,14 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 Option A (recommended): via the DSH plugin hub or the CLI:
 
 ```bash
-dsh plugin --profile web add git+https://github.com/linrx-223/dsh-messy-ui.git
+dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui.git
 ```
 
 Option B: manually add a browser-roster row to your web profile's patch layer — `~/.dsh/profiles/web/cordis.patch.yml` (or the corresponding `dsh.client` roster in your profile):
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     preset: 'ink-teal'        # pick a preset; any field below overrides it
     wallpaper: '/my-wall.jpg'
@@ -805,7 +807,7 @@ Full example:
 
 ```yaml
 - id: ui-custom
-  name: '@linrx-223/dsh-messy-ui'
+  name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     features: [appearance, shortcuts, usage, history, markdown, motion, marketplace]
     preset: 'ink-teal'
@@ -998,7 +1000,7 @@ pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era sk
 - The build is self-contained (`tsdown.config.ts` imports nothing outside the repository). `pnpm build` tolerates `tsc` era-skew errors against public-registry `@deepseek-ai/*` pins (rolldown transpiles without typechecking); the test suite and bundle regression are the acceptance gates.
 - The client artifact must be a **single file**, `lib/client.js`. Dynamic `import()` chunks (e.g. `usage-overlay-*.js`) are not loaded by the plugin loader.
 - Keep the CSS Module build at `minifyWhitespace + minifySyntax`; do not switch back to `minify: true`, or class names collapse to `e` / `i` and collide across files.
-- pnpm `file:` dependencies are copies, not symlinks: after a rebuild, sync `lib/client.js`, `lib/client.js.map`, and `lib/index.js` into the profile's `node_modules/@linrx-223/dsh-messy-ui/lib/`.
+- pnpm `file:` dependencies are copies, not symlinks: after a rebuild, sync `lib/client.js`, `lib/client.js.map`, and `lib/index.js` into the profile's `node_modules/@linrx-223/dsh-LiquidGlass-ui/lib/`.
 - Every screenshot in this README comes from the current build (DSH 0.2.2 desktop, dark theme, 1280×822 viewport, 1.5× DPR); no old screenshots were reused. The preset-gallery shot is in preview mode to show the “Current” marker and instant apply.
 
 ---

@@ -10,8 +10,8 @@ import {
 
 describe('installSnippet', () => {
   it('builds the insert YAML for a plugin', () => {
-    expect(installSnippet('ui-custom', '@linrx-223/dsh-messy-ui')).toBe(
-      "- insert:\n    - id: ui-custom\n      name: '@linrx-223/dsh-messy-ui'",
+    expect(installSnippet('ui-custom', '@linrx-223/dsh-LiquidGlass-ui')).toBe(
+      "- insert:\n    - id: ui-custom\n      name: '@linrx-223/dsh-LiquidGlass-ui'",
     )
   })
 })

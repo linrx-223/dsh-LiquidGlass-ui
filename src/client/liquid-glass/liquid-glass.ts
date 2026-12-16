@@ -260,7 +260,7 @@ function ensureLiquidGlassStyle(): void {
     if (tag === null) {
       tag = document.createElement('style')
       tag.id = LG_STYLE_ID
-      tag.dataset.plugin = 'dsh-messy-ui'
+      tag.dataset.plugin = 'dsh-LiquidGlass-ui'
       document.head.appendChild(tag)
     }
   }

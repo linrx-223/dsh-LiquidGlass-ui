@@ -18,7 +18,7 @@ import * as esbuild from 'esbuild'
 import { basename, dirname, resolve } from 'node:path'
 import { defineConfig } from 'tsdown'
 
-const PACKAGE_ID = '@linrx-223/dsh-messy-ui'
+const PACKAGE_ID = '@linrx-223/dsh-LiquidGlass-ui'
 
 /** Host-provided client modules — resolved through the factory's `require`. */
 const CLIENT_EXTERNALS = [

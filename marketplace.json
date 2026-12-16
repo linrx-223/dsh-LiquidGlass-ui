@@ -1,9 +1,9 @@
 [
   {
-    "id": "dsh-messy-ui",
-    "package": "@linrx-223/dsh-messy-ui",
+    "id": "dsh-LiquidGlass-ui",
+    "package": "@linrx-223/dsh-LiquidGlass-ui",
     "name": "客制化DSH（Custom DSH）",
     "description": "Web 外观主题定制（壁纸、毛玻璃、强调色、渐变、质感、字体与字号）、键盘快捷键、应用用量面板、用户消息 Markdown 渲染、对话/侧边栏/新建对话入场动效与预设。",
-    "repoUrl": "https://github.com/linrx-223/dsh-messy-ui"
+    "repoUrl": "https://github.com/linrx-223/dsh-LiquidGlass-ui"
   }
 ]

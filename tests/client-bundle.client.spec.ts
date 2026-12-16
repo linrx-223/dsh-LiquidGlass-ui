@@ -70,7 +70,7 @@ describe('lib/client.js under a DSH 0.1.2-style module table', () => {
   it('registers itself with the loader under the package id', async () => {
     const loads = await loadBundle()
     expect(loads).toHaveLength(1)
-    expect(loads[0]!.id).toBe('@linrx-223/dsh-messy-ui')
+    expect(loads[0]!.id).toBe('@linrx-223/dsh-LiquidGlass-ui')
     expect(typeof loads[0]!.factory).toBe('function')
   })
 
@@ -108,7 +108,7 @@ describe('lib/client.js under a DSH 0.1.2-style module table', () => {
     const tags = document.head.querySelectorAll('style[data-plugin-css]')
     expect(tags.length).toBeGreaterThan(0)
     for (const tag of tags) {
-      expect(tag.getAttribute('data-plugin-css')).toMatch(/^@linrx-223\/dsh-messy-ui\//)
+      expect(tag.getAttribute('data-plugin-css')).toMatch(/^@linrx-223\/dsh-LiquidGlass-ui\//)
       expect(tag.textContent).not.toBe('')
     }
   })
