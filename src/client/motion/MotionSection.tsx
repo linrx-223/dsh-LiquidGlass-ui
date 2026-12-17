@@ -17,6 +17,7 @@ import type { MotionKey } from './motion-locales.ts'
 import { DshDropdown } from '../controls/Dropdown.tsx'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassButton } from '../controls/glass/GlassPrimitives.tsx'
+import { GlassThinkingOrbs } from '../controls/glass/GlassThinkingOrbs.tsx'
 import css from './MotionSection.module.css'
 
 /** Registration-side preference face. */
@@ -41,6 +42,8 @@ export interface MotionSectionInjected {
   setNewChatMotionStyle: (style: NewChatMotionStyle) => void
   /** Toggle the settings-shell motion (dialog expansion, nav highlight, page switch). */
   setSettingsMotionEnabled: (enabled: boolean) => void
+  /** Toggle the thinking orb (particle status inside the running row). */
+  setThinkingOrbEnabled: (enabled: boolean) => void
   /** Change the appearance every settings-page switch uses. */
   setSwitchStyle: (style: SwitchStyle) => void
   /** Apply one curated motion preset (every toggle + every style at once). */
@@ -106,7 +109,7 @@ export function MotionSection({
   useMotion, setMotionEnabled, setMotionStyle,
   setSidebarMotionEnabled, setSidebarMotionStyle,
   setSelectionMotionEnabled, setNewChatMotionEnabled, setNewChatMotionStyle, setSettingsMotionEnabled,
-  applyMotionPreset, t,
+  setThinkingOrbEnabled, applyMotionPreset, t,
 }: MotionSectionProps) {
   const scope = useMotion((value) => value)
   const enabled = scope?.value?.motionEnabled ?? true
@@ -114,6 +117,7 @@ export function MotionSection({
   const selectionEnabled = scope?.value?.selectionMotionEnabled ?? true
   const newChatEnabled = scope?.value?.newChatMotionEnabled ?? true
   const settingsEnabled = scope?.value?.settingsMotionEnabled ?? true
+  const orbEnabled = scope?.value?.thinkingOrbEnabled ?? true
   const newChatStyle = isNewChatMotionStyle(scope?.value?.newChatMotionStyle)
     ? scope.value.newChatMotionStyle
     : DEFAULT_NEW_CHAT_MOTION_STYLE
@@ -252,6 +256,22 @@ export function MotionSection({
           onChange={setSettingsMotionEnabled}
           label={translator('settingsToggleTitle')}
         />
+      </div>
+      <div className={`${css.row} ${css.rowDivider}`}>
+        <div className={css.rowText}>
+          <div className={css.title}>{translator('orbToggleTitle')}</div>
+          <div className={css.desc}>{translator('orbToggleDesc')}</div>
+        </div>
+        <div className={css.orbSide}>
+          {orbEnabled ? (
+            <GlassThinkingOrbs state="thinking" size={22} label={translator('orbPreview')} />
+          ) : null}
+          <DshSwitch
+            checked={orbEnabled}
+            onChange={setThinkingOrbEnabled}
+            label={translator('orbToggleTitle')}
+          />
+        </div>
       </div>
     </div>
   )

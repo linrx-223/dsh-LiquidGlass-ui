@@ -23,6 +23,7 @@ export type MotionKey =
   | 'switchStyleTitle' | 'switchStyleDesc'
   | 'switchStyleStandard' | 'switchStyleRocker' | 'switchStyleBloom'
   | 'switchPreview'
+  | 'orbToggleTitle' | 'orbToggleDesc' | 'orbPreview'
 
 /** Simplified Chinese copy. */
 export const zh: Record<MotionKey, string> = {
@@ -65,6 +66,9 @@ export const zh: Record<MotionKey, string> = {
   styleZoom: '柔和缩放',
   settingsToggleTitle: '设置界面动效',
   settingsToggleDesc: '打开设置时面板从左下角向中间扩张，切换左侧标签时高亮与页面内容淡入；关闭后立即出现。',
+  orbToggleTitle: '思考光球',
+  orbToggleDesc: '运行对话时，用随阶段变形的粒子球（思考 / 检索 / 执行 / 撰写）替换状态行的鲸尾图标与文字；关闭后恢复原样。',
+  orbPreview: '正在思考',
   switchStyleTitle: '开关款式',
   switchStyleDesc: '设置页里所有开关的外观与点击动效；选一款后立即全局生效。常规沿用 DSH 原生开关外观与滑动动效，翘板、花朵为额外款式。',
   switchStyleStandard: '常规',
@@ -114,6 +118,9 @@ export const en: Record<MotionKey, string> = {
   styleZoom: 'Soft zoom',
   settingsToggleTitle: 'Settings motion',
   settingsToggleDesc: 'The settings dialog expands from the lower-left, nav highlight and page content fade in on switch; off = instant appearance.',
+  orbToggleTitle: 'Thinking orb',
+  orbToggleDesc: 'While a conversation runs, a particle orb that morphs with the phase (thinking / searching / working / writing) replaces the whale-tail status icon and text; off restores the stock row.',
+  orbPreview: 'Thinking',
   switchStyleTitle: 'Switch style',
   switchStyleDesc: 'The look and click motion of every switch in Settings; picking one applies it everywhere immediately. Standard keeps the stock DSH switch look and slide; rocker and bloom are extras.',
   switchStyleStandard: 'Standard',

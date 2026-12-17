@@ -80,6 +80,8 @@ const UiCustomSectionSchema = z.object({
   newChatMotionEnabled: z.boolean().default(true),
   newChatMotionStyle: z.union([...NEW_CHAT_MOTION_STYLES]).default(DEFAULT_NEW_CHAT_MOTION_STYLE),
   settingsMotionEnabled: z.boolean().default(true),
+  // thinking orb: particle status icon replacing the stock running indicator
+  thinkingOrbEnabled: z.boolean().default(true),
   // settings-page switch appearance (standard / rocker / bloom; legacy `ink`
   // is still accepted by the schema so an old profile keeps loading)
   switchStyle: z.union([...SWITCH_STYLES, 'ink']).default(DEFAULT_SWITCH_STYLE),

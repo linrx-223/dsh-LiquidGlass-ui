@@ -111,7 +111,8 @@ describe('G6 / G8 / G11 / G12 — tiers, sheen pause, transitions, rim boost', (
     expect(root.style.getPropertyValue('--dsu-lg-shadow-a')).toBe('0.170')
     const css = styleText()
     expect(css).toContain('--dsu-lg-fill-mul:1.6')
-    expect(css).toContain('--dsu-lg-blur-mul:.7')
+    expect(css).toContain('--dsu-lg-blur-mul:2.4')
+    expect(css).toContain('--dsu-lg-fill-floor:58%')
     expect(css).toContain('--dsu-lg-fill-mul:1.25')
     expect(css).not.toContain('--dsu-lg-shadow-mul')
   })
@@ -242,7 +243,9 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     // and dropped the sub-agent popover into normal flow at the end of <body>.
     // The sidebar is the one exception: its material lives on an absolute
     // ::before layer, which needs the element itself to be the anchor.
-    const unlayered = css.replace(layerRule, '')
+    // Every layered anchor is stripped; only the sidebar's material layer
+    // needs an unlayered positioned box (its ::before is inset:0 absolute).
+    const unlayered = css.replace(/^@layer\{.*\}$/gm, '')
     expect(unlayered.match(/position:relative/g) ?? []).toHaveLength(1)
     expect(unlayered).toMatch(
       /html\[data-dsu-lg='1'\]\[data-dsu-lg-sidebar='1'\] \[class\*='_sidebarCol'\]\{position:relative;/,
@@ -251,12 +254,13 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
 
   it('keeps the radius rules unlayered and free of any anchor', () => {
     applyLiquidGlass(enabled)
-    const css = styleText().replace(layerRule, '')
+    const css = styleText().replace(/^@layer\{.*\}$/gm, '')
     const radiusRules = [...css.matchAll(/^([^{]+)\{(border-radius:[^}]*)\}$/gm)]
     expect(radiusRules.map(match => [match[1], match[2]])).toEqual([
       ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
       ["html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important'],
       ["html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1.17)!important'],
+      ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [data-dsu-lg-skin='1']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
     ])
   })
 })

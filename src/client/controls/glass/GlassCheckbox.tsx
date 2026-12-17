@@ -27,6 +27,15 @@ export interface GlassCheckboxProps {
   shape?: 'rounded' | 'circle'
   size?: keyof typeof BOX_SIZES
   disabled?: boolean
+  /** Form-field hooks (reference API parity; the control is a role=checkbox button). */
+  required?: boolean
+  name?: string
+  /** Mixed state: shows a dash while keeping the checked fill. */
+  indeterminate?: boolean
+  /** Cap swell factor (default 1.18, reference `swell`). */
+  swell?: number
+  /** Force a glass theme; omitted follows the shell (body[data-ds-dark-theme]). */
+  theme?: 'light' | 'dark'
   color?: string
   className?: string
 }
@@ -62,9 +71,11 @@ function drawMark(ctx: CanvasRenderingContext2D, progress: number, cx: number, c
  * @returns the checkbox button.
  */
 export function GlassCheckbox({
-  checked, onChange, label, description, shape = 'rounded', size = 'md', disabled = false, color, className,
+  checked, onChange, label, description, shape = 'rounded', size = 'md', disabled = false,
+  required = false, name, indeterminate = false, swell = 1.18, theme: themeOverride, color, className,
 }: GlassCheckboxProps) {
-  const theme = useGlassTheme()
+  const shellTheme = useGlassTheme()
+  const theme = themeOverride ?? shellTheme
   const checkedRef = useRef(checked)
   checkedRef.current = checked
   const colorRef = useRef(color)
@@ -109,12 +120,22 @@ export function GlassCheckbox({
         roundRect(bg, x, y, box, box, r)
         bg.fillStyle = colorRef.current ?? tokens.accent
         bg.fill()
-        drawMark(bg, p, x + box / 2, y + box / 2, box)
+        if (indeterminate) {
+          bg.strokeStyle = '#ffffff'
+          bg.lineWidth = box * 0.13
+          bg.lineCap = 'round'
+          bg.beginPath()
+          bg.moveTo(x + box * 0.3, y + box / 2)
+          bg.lineTo(x + box * 0.7, y + box / 2)
+          bg.stroke()
+        } else {
+          drawMark(bg, p, x + box / 2, y + box / 2, box)
+        }
         bg.restore()
       }
-      const scaled = scaleOptics(sliderOptics, (BOX * CAP * 1.18) / 120)
-      const optics = { ...scaled, restRefraction: scaled.refraction * REST_BEND, cornerRadius: radius * CAP * 1.18 }
-      const lens = pressedLens(s.press.x, { w: BOX * CAP, h: BOX * CAP }, { w: BOX * CAP * 1.18, h: BOX * CAP * 1.18 }, 0, optics)
+      const scaled = scaleOptics(sliderOptics, (BOX * CAP * swell) / 120)
+      const optics = { ...scaled, restRefraction: scaled.refraction * REST_BEND, cornerRadius: radius * CAP * swell }
+      const lens = pressedLens(s.press.x, { w: BOX * CAP, h: BOX * CAP }, { w: BOX * CAP * swell, h: BOX * CAP * swell }, 0, optics)
       lens.radius = radius * (lens.hy / (BOX / 2))
       return {
         ...lens,
@@ -127,7 +148,7 @@ export function GlassCheckbox({
     },
   }))
 
-  useEffect(() => { invalidate() }, [invalidate, theme, color, shape, size])
+  useEffect(() => { invalidate() }, [invalidate, theme, color, shape, size, swell, indeterminate])
   useEffect(() => { invalidate() }, [invalidate, checked])
 
   const press = (value: boolean): void => {
@@ -147,7 +168,9 @@ export function GlassCheckbox({
       <button
         type="button"
         role="checkbox"
-        aria-checked={checked}
+        aria-checked={indeterminate ? 'mixed' : checked}
+        aria-required={required || undefined}
+        data-name={name}
         aria-label={label}
         title={label}
         disabled={disabled}
@@ -167,8 +190,8 @@ export function GlassCheckbox({
         }}
       >
         {ready ? null : (
-          <span className={checked ? `${css.checkboxFallback} ${css.checkboxFallbackOn}` : css.checkboxFallback} aria-hidden="true">
-            {checked ? '✓' : ''}
+          <span className={checked || indeterminate ? `${css.checkboxFallback} ${css.checkboxFallbackOn}` : css.checkboxFallback} aria-hidden="true">
+            {indeterminate ? '–' : checked ? '✓' : ''}
           </span>
         )}
         <canvas

@@ -361,8 +361,11 @@ export interface GlassSelectOption {
   disabled?: boolean
 }
 
+/** The kit's two tempos: `quick` shortens open/close/stagger without changing shape. */
+export type GlassTempo = 'default' | 'quick'
+
 export interface GlassSelectProps {
-  /** Accessible name for the trigger and the popup list. */
+  /** Field label: accessible name for the trigger and the popup list; rendered visibly when `showLabel`. */
   label: string
   /** Current value (single-select). */
   value?: string
@@ -378,6 +381,14 @@ export interface GlassSelectProps {
   /** Shown when nothing is selected. */
   placeholder?: string
   disabled?: boolean
+  /** Form field name: renders a hidden native `<select>` carrying the value for form submission. */
+  name?: string
+  /** Form required flag (mirrors `required` onto the hidden select and `aria-required` onto the trigger). */
+  required?: boolean
+  /** Glass motion tempo (default = the kit's timings; quick = shortened). */
+  tempo?: GlassTempo
+  /** Render `label` as a visible caption above the trigger (standalone field use). */
+  showLabel?: boolean
   /** Id for the trigger (keeps a `<label for>` working). */
   id?: string
   /** Which edge the popup aligns to. */
@@ -418,8 +429,13 @@ function selectText(
  */
 export function GlassSelect({
   label, value, values, multiple = false, options, onChange, onToggle,
-  placeholder = '', disabled = false, id, align = 'start', size = 'md', className,
+  placeholder = '', disabled = false, name, required = false, tempo = 'default', showLabel = false,
+  id, align = 'start', size = 'md', className,
 }: GlassSelectProps) {
+  const autoId = useId()
+  const triggerId = id ?? (showLabel ? autoId : undefined)
+  const durationScale = tempo === 'quick' ? 0.6 : 1
+  const rowStagger = tempo === 'quick' ? 10 : MOTION.rowStaggerMs
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [active, setActive] = useState(-1)
@@ -428,6 +444,9 @@ export function GlassSelect({
   const panelRef = useRef<HTMLDivElement | null>(null)
   const panelId = useId()
   const text = selectText(options, value, values, multiple, placeholder)
+  const hasSelection = multiple
+    ? options.some(option => values?.includes(option.id) === true)
+    : options.some(option => option.id === value)
   const selectedIndex = options.findIndex(option => (
     multiple ? values?.includes(option.id) === true : option.id === value
   ))
@@ -479,7 +498,7 @@ export function GlassSelect({
         { opacity: 1, transform: 'none', filter: 'blur(0px)' },
         { opacity: 0, transform: 'translateY(-4px) scale(0.98)', filter: 'blur(4px)' },
       ],
-      { duration: MOTION.popupClose.ms, easing: MOTION.popupClose.easing, fill: 'both' },
+      { duration: MOTION.popupClose.ms * durationScale, easing: MOTION.popupClose.easing, fill: 'both' },
     )
     let settled = false
     let timer = 0
@@ -492,7 +511,7 @@ export function GlassSelect({
     animation.onfinish = finish
     animation.oncancel = finish
     /* 窗口被遮挡时 document 时间线会暂停，动画可能永远不 finish；用计时器兜底。 */
-    timer = window.setTimeout(finish, MOTION.popupClose.ms + 80)
+    timer = window.setTimeout(finish, MOTION.popupClose.ms * durationScale + 80)
     return () => {
       /* 清理时只取消动画，不再回写 mounted：快速重新打开时旧动画的清理
          不能把刚挂载的面板再次卸载。 */
@@ -514,7 +533,7 @@ export function GlassSelect({
         { opacity: 0, transform: 'translateY(-6px) scale(0.96)', filter: 'blur(6px)' },
         { opacity: 1, transform: 'none', filter: 'blur(0px)' },
       ],
-      { duration: MOTION.popupOpen.ms, easing: MOTION.popupOpen.easing, fill: 'both' },
+      { duration: MOTION.popupOpen.ms * durationScale, easing: MOTION.popupOpen.easing, fill: 'both' },
     )
   }, [mounted])
 
@@ -652,34 +671,61 @@ export function GlassSelect({
     handleKey(event.key, event)
   }
 
+  const trigger = (
+    <GlassSelectTrigger
+      ref={triggerRef}
+      id={triggerId}
+      text={text}
+      placeholder={text === '' || !hasSelection}
+      open={open}
+      size={size}
+      disabled={disabled}
+      role="combobox"
+      aria-label={label}
+      aria-haspopup="listbox"
+      aria-expanded={open}
+      aria-controls={open ? panelId : undefined}
+      aria-activedescendant={open && active >= 0 ? `${panelId}-${active}` : undefined}
+      aria-required={required || undefined}
+      title={text}
+      className={showLabel ? [className, css.selectTriggerWide].filter(Boolean).join(' ') : className}
+      onKeyDown={onPanelKeyDown}
+      onClick={() => {
+        if (open) {
+          setOpen(false)
+          return
+        }
+        setActive(selectedIndex >= 0 ? selectedIndex : firstEnabled)
+        setOpen(true)
+      }}
+    />
+  )
+
   return (
     <>
-      <GlassSelectTrigger
-        ref={triggerRef}
-        id={id}
-        text={text}
-        placeholder={text === ''}
-        open={open}
-        size={size}
-        disabled={disabled}
-        role="combobox"
-        aria-label={label}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-activedescendant={open && active >= 0 ? `${panelId}-${active}` : undefined}
-        title={text}
-        className={className}
-        onKeyDown={onPanelKeyDown}
-        onClick={() => {
-          if (open) {
-            setOpen(false)
-            return
-          }
-          setActive(selectedIndex >= 0 ? selectedIndex : firstEnabled)
-          setOpen(true)
-        }}
-      />
+      {showLabel ? (
+        <div className={css.selectField}>
+          <label className={css.selectFieldLabel} htmlFor={triggerId}>{label}</label>
+          {trigger}
+        </div>
+      ) : trigger}
+      {name !== undefined ? (
+        <select
+          name={name}
+          required={required}
+          disabled={disabled}
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          value={multiple ? (values?.[0] ?? '') : (value ?? '')}
+          onChange={() => {}}
+        >
+          <option value="" disabled={required} />
+          {options.map(option => (
+            <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>
+          ))}
+        </select>
+      ) : null}
       {mounted && placement !== null ? createPortal(
         <div
           ref={panelRef}
@@ -718,7 +764,7 @@ export function GlassSelect({
                   css.selectPanelRowIn,
                   selected ? css.selectPanelRowSelected : '',
                 ].filter(Boolean).join(' ')}
-                style={{ animationDelay: `${Math.min(index, 8) * MOTION.rowStaggerMs}ms` }}
+                style={{ animationDelay: `${Math.min(index, 8) * rowStagger}ms` }}
                 onPointerEnter={() => { setActive(index) }}
                 onClick={() => { choose(option.id) }}
               >

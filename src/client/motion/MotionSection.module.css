@@ -186,3 +186,12 @@
     flex-wrap: wrap;
   }
 }
+
+/* Thinking-orb row: live preview pill beside the switch. */
+.orbSide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

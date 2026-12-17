@@ -115,6 +115,12 @@ export interface ThemeSection extends Partial<LiquidGlassConfig> {
    * Defaults to true; the 动效 settings section can turn it off.
    */
   settingsMotionEnabled?: boolean
+  /**
+   * Thinking orb: while a Session is running, replace the stock whale-tail
+   * status icon with a particle orb + phase capsule (thinking / searching /
+   * working / writing …). Defaults to true; the 动效 section toggles it.
+   */
+  thinkingOrbEnabled?: boolean
 }
 
 /** One one-to-one model shortcut: a key combo that jumps to a specific model. */

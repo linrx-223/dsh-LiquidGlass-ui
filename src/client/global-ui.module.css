@@ -533,23 +533,132 @@ html[data-dsu-active='1'] [data-slot='conversation.input.right'] button:hover {
   color: var(--dsw-alias-label-primary);
 }
 
-/* 发送：强调色玻璃圆钮，带一层向外的柔光。 */
+/* GlassInput 皮肤（参考站 `GlassInput.vue`，MIT）：输入卡是一枚大号玻璃胶囊——
+   1px 细边 + 顶部内高光；聚焦时整卡换成强调色描边外加 3px 柔光环。
+   边框用 outline（不占布局，且不会被液态玻璃材质的 `background/border !important`
+   覆盖）；聚焦的 box-shadow 用 `!important` 只在这一刻压过材质的阴影。 */
+html[data-dsu-active='1'] [data-composer-card] {
+  outline: 1px solid color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 14%, transparent);
+  outline-offset: -1px;
+  transition: outline-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+html[data-dsu-active='1'] [data-composer-card]:hover {
+  outline-color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 22%, transparent);
+}
+
+html[data-dsu-active='1'] [data-composer-card]:focus-within {
+  outline-color: color-mix(in srgb, var(--dsu-ui-accent) 62%, transparent);
+  box-shadow:
+    var(--dsu-lg-shadow, 0 5px 32px rgb(0 0 0 / 0.14)),
+    0 0 0 3px color-mix(in srgb, var(--dsu-ui-accent) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 20%, transparent) !important;
+}
+
+/* 校验反馈：输入内容被标 aria-invalid 时，整卡抖动 200ms（参考站 INPUT_SHAKE）。 */
+@keyframes dsuGlassFieldShake {
+  0%, 100% { translate: 0; }
+  20% { translate: -2px; }
+  40% { translate: 2px; }
+  60% { translate: -2px; }
+  80% { translate: 2px; }
+}
+
+html[data-dsu-active='1'] [data-composer-card]:has([aria-invalid='true']) {
+  outline-color: color-mix(in srgb, #ff5d5d 70%, transparent);
+  animation: dsuGlassFieldShake 0.2s cubic-bezier(0.42, 0, 1, 1);
+}
+
+/* 清空按钮（GlassInput 的 clear droplet）：输入框有草稿时在发送键左侧浮现。
+   由 composer-clear.ts 注入 `<button data-dsu-clear>`，data-on 控制显隐。 */
+html[data-dsu-active='1'] [data-composer-card] button[data-dsu-clear] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 2px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 18%, transparent);
+  border-radius: 50%;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 7%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 24%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  opacity: 0;
+  transform: scale(0.4);
+  filter: blur(6px);
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[data-dsu-clear][data-on='1'] {
+  opacity: 0.72;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+  transition-duration: 0.3s;
+  transition-delay: 0.15s;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[data-dsu-clear]:hover {
+  opacity: 1;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 22%, transparent), transparent 70%),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[data-dsu-clear]:focus-visible {
+  outline: 2px solid var(--dsu-ui-accent);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[data-dsu-clear] svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* 发送：参考站 GlassButton(tinted) 的蓝色玻璃键——强调色玻璃底、1px 亮边、
+   顶部内高光与柔和外发光；悬停提亮，按压回弹，聚焦可见强调环。 */
 html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'] {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--dsu-ui-accent) 58%, transparent);
   border-radius: 999px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 62%),
-    color-mix(in srgb, var(--dsu-ui-accent) 88%, #000);
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 62%),
+    color-mix(in srgb, var(--dsu-ui-accent) 82%, #000);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 4px 14px color-mix(in srgb, var(--dsu-ui-accent) 38%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, var(--dsu-ui-accent) 34%, transparent);
   color: #fff;
-  transition: filter var(--dsu-ui-fast), transform var(--dsu-ui-fast), box-shadow var(--dsu-ui-fast);
+  transition:
+    transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-dsu-active='1'] [data-composer-card] button[class*='_primary']:hover:not(:disabled) {
-  filter: brightness(1.08);
+  border-color: color-mix(in srgb, var(--dsu-ui-accent) 78%, transparent);
+  filter: brightness(1.07);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
     0 6px 20px color-mix(in srgb, var(--dsu-ui-accent) 48%, transparent);
 }
 
@@ -557,10 +666,161 @@ html[data-dsu-active='1'] [data-composer-card] button[class*='_primary']:active:
   transform: scale(0.95);
 }
 
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary']:focus-visible {
+  outline: 2px solid var(--dsu-ui-accent);
+  outline-offset: 2px;
+}
+
 html[data-dsu-active='1'] [data-composer-card] button[class*='_primary']:disabled {
-  filter: saturate(0.4);
-  box-shadow: none;
-  opacity: 0.55;
+  border-color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 16%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 62%),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 8%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  color: color-mix(in srgb, var(--dsw-alias-label-on-color) 60%, transparent);
+  filter: none;
+  opacity: 0.5;
+}
+
+/* 发送中（等待 Host 接收）：宿主原本让蓝底保持满亮度，这里同样保留 tinted 蓝键。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-sending]:disabled {
+  border-color: color-mix(in srgb, var(--dsu-ui-accent) 58%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 62%),
+    color-mix(in srgb, var(--dsu-ui-accent) 82%, #000);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, var(--dsu-ui-accent) 34%, transparent);
+  color: #fff;
+  opacity: 1;
+}
+
+/* GlassActionButton 状态（参考站 `GlassActionButton.vue`，MIT）投影到发送键：
+   由 send-action.ts 观察宿主按钮后写 `data-dsu-send` = pending | success | error
+   与 `data-dsu-send-label`，这里只画外观——胶囊展宽、标签入场、成功勾画、失败红键。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-width: 32px;
+  padding: 0 11px 0 9px;
+  overflow: hidden;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send]::after {
+  content: attr(data-dsu-send-label);
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  animation: dsuSendLabelIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 等待/发送中：保持蓝色 tinted 玻璃键（宿主的 :disabled 灰化规则在这里让位）。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='pending']:disabled {
+  border-color: color-mix(in srgb, var(--dsu-ui-accent) 58%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 62%),
+    color-mix(in srgb, var(--dsu-ui-accent) 82%, #000);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, var(--dsu-ui-accent) 34%, transparent);
+  color: #fff;
+  filter: none;
+  opacity: 0.94;
+  cursor: progress;
+}
+
+/* 成功：宿主图标换成自绘勾（参考站 data-glass-draw），按钮鼓胀一次后复位。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='success'] {
+  --dsu-send-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.75l6 6 9-13.5'/%3E%3C/svg%3E");
+  animation: dsuSendPulse 0.62s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* 失败：红色玻璃 + 重试图标 + 「发送失败 · 重试」；宿主按钮仍可点，点击即重发。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error'] {
+  --dsu-send-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.34-5.66'/%3E%3Cpath d='M20 4v4h-4'/%3E%3C/svg%3E");
+  border-color: color-mix(in srgb, #ff6b6b 64%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.24), transparent 62%),
+    color-mix(in srgb, #e5484d 80%, #000);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, #e5484d 36%, transparent);
+  color: #fff;
+  opacity: 1;
+}
+
+/* 成功/失败态下宿主仍可能把按钮置为 :disabled（空草稿）；保持各自的玻璃底色，不灰化。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='success']:disabled {
+  border-color: color-mix(in srgb, var(--dsu-ui-accent) 58%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 62%),
+    color-mix(in srgb, var(--dsu-ui-accent) 82%, #000);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, var(--dsu-ui-accent) 34%, transparent);
+  color: #fff;
+  filter: none;
+  opacity: 1;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error']:disabled {
+  border-color: color-mix(in srgb, #ff6b6b 64%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.24), transparent 62%),
+    color-mix(in srgb, #e5484d 80%, #000);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 4px 14px color-mix(in srgb, #e5484d 36%, transparent);
+  color: #fff;
+  filter: none;
+  opacity: 1;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error']:hover:not(:disabled) {
+  border-color: color-mix(in srgb, #ff8080 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 6px 20px color-mix(in srgb, #e5484d 48%, transparent);
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='success'] > svg,
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error'] > svg {
+  display: none;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='success']::before,
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error']::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask: var(--dsu-send-glyph) center / contain no-repeat;
+  mask: var(--dsu-send-glyph) center / contain no-repeat;
+}
+
+@keyframes dsuSendLabelIn {
+  from { max-width: 0; opacity: 0; margin-left: -4px; }
+  to { max-width: 120px; opacity: 1; margin-left: 0; }
+}
+
+@keyframes dsuSendPulse {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 /* 右下角的状态胶囊（tok/s、缓存命中）：玻璃小药丸。 */
@@ -871,3 +1131,215 @@ html[data-dsu-active='1'] [role='dialog'] nav button {
     transition: none;
   }
 }
+
+/* ── GlassCheckbox（宿主原生 checkbox 的玻璃皮肤） ─────────────────────────
+   由 glass-checkbox/install.ts 给每个可见的原生 input[type=checkbox] 叠一枚
+   共享 Glass 运行时的画布：凹槽、强调色填充、自绘勾、玻璃盖帽与按压透镜。
+   真实 input 仅透明化，点击 / 键盘 / 表单语义原样保留。 */
+html[data-dsu-active='1'] input[data-dsu-gcb-input] {
+  opacity: 0 !important;
+}
+
+html[data-dsu-active='1'] input[data-dsu-gcb-input]:focus-visible {
+  outline: none !important;
+}
+
+html[data-dsu-active='1'] [data-dsu-gcb-hide] {
+  opacity: 0 !important;
+}
+
+[data-dsu-gcb-box] {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+[data-dsu-gcb-box] > canvas {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+html[data-dsu-active='1'] input[data-dsu-gcb-input]:focus-visible ~ [data-dsu-gcb-box] {
+  outline: 2px solid var(--dsu-ui-accent, #3291ff);
+  outline-offset: 2px;
+}
+
+/* ── GlassSelect（宿主原生 <select> 的玻璃皮肤） ──────────────────────────
+   由 glass-select/install.ts 把每个可见单选 <select> 透明化，并在原位叠一个
+   玻璃胶囊触发器 + 自绘玻璃选项面板；值写回原生 select 并派发 input/change。
+   视觉取值对齐控件库里的 GlassSelect（GlassControls.module.css）。 */
+html[data-dsu-active='1'] select[data-dsu-gsel-select] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+[data-dsu-gsel-box] {
+  position: absolute;
+  z-index: 3;
+  display: block;
+}
+
+[data-dsu-gsel-trigger] {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 15%, transparent);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 9%, transparent), transparent 62%),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-900) 38%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 16%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+[data-dsu-gsel-trigger]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 28%, transparent);
+}
+
+[data-dsu-gsel-trigger][aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--dsu-ui-accent, #3291ff) 62%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--dsu-ui-accent, #3291ff) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 20%, transparent);
+}
+
+[data-dsu-gsel-trigger]:focus-visible {
+  outline: 2px solid var(--dsu-ui-accent, #3291ff);
+  outline-offset: 2px;
+}
+
+[data-dsu-gsel-trigger]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+[data-dsu-gsel-text] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-dsu-gsel-text][data-placeholder='1'] {
+  color: var(--dsw-alias-label-tertiary);
+  font-weight: 400;
+}
+
+[data-dsu-gsel-chevron] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s ease;
+}
+
+[data-dsu-gsel-trigger][aria-expanded='true'] [data-dsu-gsel-chevron] {
+  color: var(--dsu-ui-accent, var(--dsw-alias-brand-primary));
+  transform: rotate(180deg);
+}
+
+[data-dsu-gsel-panel] {
+  position: fixed;
+  z-index: 1400;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.1)), transparent 55%),
+    light-dark(rgb(255 255 255 / 0.96), color-mix(in srgb, var(--dsw-static-neutral-bluish-900) 94%, transparent));
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    inset 0 0 0 1px light-dark(rgb(15 23 42 / 0.1), rgb(255 255 255 / 0.16)),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.22)),
+    0 18px 44px light-dark(rgb(15 23 42 / 0.18), color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 46%, transparent));
+  outline: none;
+  animation: dsuGselIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[data-dsu-gsel-panel][data-side='top'] {
+  transform-origin: bottom center;
+}
+
+@keyframes dsuGselIn {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+[data-dsu-gsel-row] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease-out, color 0.14s ease-out;
+}
+
+[data-dsu-gsel-row]:hover:not(:disabled),
+[data-dsu-gsel-row][data-active='1'] {
+  background:
+    linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.09)), transparent 70%),
+    color-mix(in srgb, var(--dsu-ui-accent, #3291ff) 16%, transparent);
+}
+
+[data-dsu-gsel-row]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[data-dsu-gsel-row][aria-selected='true'] {
+  color: color-mix(in srgb, var(--dsu-ui-accent, #3291ff) 42%, var(--dsw-alias-label-primary));
+}
+
+[data-dsu-gsel-lab] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-dsu-gsel-check] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--dsu-ui-accent, #3291ff);
+  opacity: 0;
+}
+
+[data-dsu-gsel-row][aria-selected='true'] [data-dsu-gsel-check] {
+  opacity: 1;
+}
+

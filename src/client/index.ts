@@ -35,6 +35,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { SHORTCUT_HANDLERS, modelCatalogOptions, selectModelDirect } from './actions.ts'
 import { applyConfig } from './apply.ts'
 import { installComposerInput } from './composer.ts'
+import { installComposerClear } from './composer-clear.ts'
+import { installSendAction } from './send-action.ts'
+import { installGlassCheckbox } from './glass-checkbox/install.ts'
+import { installGlassSelect } from './glass-select/install.ts'
 import { hasExplicitBlur, normalizeConfig, resolveFeatures, type CustomThemeConfig, type ShortcutConfig } from './config.ts'
 import { resolvePreset } from './presets.ts'
 import {
@@ -77,6 +81,7 @@ import { UserMarkdownNodeView, type MarkdownRenderInjected } from './markdown/Us
 import { MOTION_NS, zh as motionZh, en as motionEn } from './motion/motion-locales.ts'
 import { MotionSection, type MotionSectionInjected } from './motion/MotionSection.tsx'
 import { installConversationEntrance } from './motion/motion.ts'
+import { installThinkingOrb } from './thinking-orb/install.ts'
 import { bindSwitchStyle } from './controls/switch-style.ts'
 import { createSettingsScope, type SettingsRemote } from './settings-scope.ts'
 import { LG_FIELDS, LG_PRESETS, type LiquidGlassConfig } from './liquid-glass/fields.ts'
@@ -365,6 +370,14 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
     )
     const { dispose: disposeAppearance, actions: appearanceActions } = appearance.mount()
     ctx.effect(() => () => disposeAppearance(), 'ui-custom: appearance settings scope')
+    // GlassInput's clear droplet beside the send key (visible while the draft has text).
+    ctx.effect(() => installComposerClear(), 'ui-custom: composer clear droplet')
+    // GlassActionButton states (pending / success / error-retry) projected onto the send key.
+    ctx.effect(() => installSendAction(), 'ui-custom: send action states')
+    // GlassCheckbox skin over native DSH checkboxes (shared glass-control runtime).
+    ctx.effect(() => installGlassCheckbox(), 'ui-custom: glass checkbox skin')
+    // GlassSelect skin over native DSH <select> controls (glass trigger + glass listbox).
+    ctx.effect(() => installGlassSelect(), 'ui-custom: glass select skin')
     ctx.slots.inject('settings.section', () => ctx.slots.register({
       name: 'settings.section',
       id: 'appearance',
@@ -696,6 +709,14 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
 
   // ── 动效：settings section + 开关（引擎在 apply 时已启动）────────────────
   if (enabled('motion')) {
+    // Thinking orb: live particle status inside the host's running row.
+    // Reads the scope each poll so the 动效 toggle applies without re-mount.
+    ctx.effect(
+      () => installThinkingOrb({
+        getEnabled: () => scope.getSnapshot().value?.thinkingOrbEnabled ?? true,
+      }),
+      'ui-custom: thinking orb',
+    )
     ctx.effect(
       () => ctx.locale.register(MOTION_NS, { zh: motionZh, en: motionEn }),
       'ui-custom: motion dictionaries',
@@ -717,6 +738,7 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
         setNewChatMotionEnabled: (value) => { void scope.set('newChatMotionEnabled', value) },
         setNewChatMotionStyle: (style) => { void scope.set('newChatMotionStyle', style) },
         setSettingsMotionEnabled: (value) => { void scope.set('settingsMotionEnabled', value) },
+        setThinkingOrbEnabled: (value) => { void scope.set('thinkingOrbEnabled', value) },
         setSwitchStyle: (style) => { if (isSwitchStyle(style)) void scope.set('switchStyle', style) },
         applyMotionPreset: (presetId) => {
           if (!isMotionPresetId(presetId)) return

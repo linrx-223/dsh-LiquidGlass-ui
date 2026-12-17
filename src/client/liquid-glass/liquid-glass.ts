@@ -26,6 +26,10 @@ import {
   LG_FIELDS, LG_FLAG, LG_SURFACES, normalizeLiquidGlass,
   type LiquidGlassConfig, type LiquidGlassSurface,
 } from './fields.ts'
+import {
+  FLAT_ATTR, SKIN_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR,
+  startOverlaySkin, stopOverlaySkin, sweepOverlaySkin,
+} from './overlay-skin.ts'
 import { stopWebglGlass, syncWebglGlass } from './webgl-layer.ts'
 
 /** Style element id (fallback host for the material rules). */
@@ -63,13 +67,16 @@ function liquidGlassCss(): string {
   const isLayered = (surface: LiquidGlassSurface): boolean => 'layer' in surface && surface.layer === true
   const directSurfaces = LG_SURFACES.filter(surface => !isLayered(surface))
   const layeredSurfaces = LG_SURFACES.filter(isLayered)
-  const body = directSurfaces.map(surface => gate(surface)).join(',')
+  /* Adopted third-party overlay panels (overlay-skin.ts). They follow the
+   * dialog surface switch and share the dialog's material, rim and radius. */
+  const skinSel = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']`
+  const body = [...directSurfaces.map(surface => gate(surface)), skinSel].join(',')
   const pseudoSurfaces = LG_SURFACES.filter(surface => surface.pseudo)
   const pseudoParts = pseudoSurfaces.flatMap(surface => gate(surface).split(','))
   /* Every selector must carry its own ::before/::after. Writing
    * `${A},${B},${C}::before` would style the elements A and B themselves,
    * which is exactly the bug that used to blank the settings dialog. */
-  const pseudoAfter = pseudoParts.map(sel => `${sel}::after`).join(',')
+  const pseudoAfter = [...pseudoParts.map(sel => `${sel}::after`), `${skinSel}::after`].join(',')
   /* The running state adds the sheen attribute to the same gate; only a
    * non-zero sheen strength ever gets it (see writeLiquidVars). */
   /* The running state adds the sheen attribute to the same gate; only a
@@ -90,16 +97,19 @@ function liquidGlassCss(): string {
    * `--dsu-lg-lens-gate` is the one knob a stylesheet (not the element) can
    * turn the lens off with: the per-element `--dsu-lg-lens` is set inline, so
    * only a wrapper variable can lose to a rule (see the scroll rules below). */
-  const backdrop = 'blur(calc(var(--dsu-lg-blur) * var(--dsu-lg-blur-mul, 1))) saturate(var(--dsu-lg-sat)) brightness(var(--dsu-lg-bright)) var(--dsu-lg-lens-gate, var(--dsu-lg-lens, ))'
+  const backdrop = 'blur(calc(var(--dsu-lg-blur) * var(--dsu-lg-blur-mul, 1))) saturate(var(--dsu-lg-sat)) brightness(calc(var(--dsu-lg-bright) * var(--dsu-lg-bright-mul, 1))) var(--dsu-lg-lens-gate, var(--dsu-lg-lens, ))'
   /* Each surface keeps its stock corner proportion; the radius knob scales
    * all three together instead of forcing one radius on every shape. */
-  const radiusRules = LG_SURFACES.filter(surface => surface.pseudo).map((surface) => {
+  const radiusRules = [...LG_SURFACES.filter(surface => surface.pseudo).map((surface) => {
     // 24px × 0.67 ≈ the stock 16px menu rounding; the slider scales it from there.
     const factor = surface.key === 'menu' ? '.67' : surface.key === 'composer' ? '1.17' : '1'
     // --dsu-lg-r also sizes the rim's corner boxes. It is a rule of its own,
     // on its own line, so the border-radius rule below stays exactly as it was.
     return `${gate(surface)}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * ${factor})}\n${gate(surface)}{border-radius:calc(var(--dsu-lg-radius, 24px) * ${factor})!important}`
-  }).join('\n')
+  }),
+  // Adopted overlays are dialog-shaped: same 1× radius, own anchor default.
+  `${skinSel}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * 1)}\n${skinSel}{border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important}`,
+  ].join('\n')
   /* The rim/sheen pseudo layers are absolutely positioned, so a surface needs
    * a positioned box — but only where the Host gives it none. Menus and
    * anchored popovers (the sub-agent list, the fullscreen market dialog) are
@@ -109,6 +119,10 @@ function liquidGlassCss(): string {
    * into normal flow at the end of <body>, and grew the document by the
    * popover's height, which scrolled the whole shell. */
   const anchorRule = pseudoParts.length === 0 ? '' : `@layer{${pseudoParts.join(',')}{position:relative}}`
+  /* Adopted overlays only need the anchor when their computed position is
+   * static (overlay-skin.ts checks first), so native top-layer dialogs keep
+   * the UA's fixed positioning. */
+  const skinAnchorRule = `@layer{${skinSel}[${SKIN_POS_ATTR}='1']{position:relative}}`
   /* Specular rim: one 1px additive hairline for every surface. The library
    * draws Highlight(width = 0.5dp, BlendMode.Plus) at White α0.5 with a
    * strength of |dot(normal, angle)| (angle = 45°, falloff = 1), stroked on
@@ -132,7 +146,7 @@ function liquidGlassCss(): string {
     }).join(',')
   }
   const rimRule = (): string => {
-    const parts = pseudoSurfaces.flatMap(surface => gate(surface).split(',')).map(sel => `${sel}::before`)
+    const parts = [...pseudoSurfaces.flatMap(surface => gate(surface).split(',')), skinSel].map(sel => `${sel}::before`)
     if (parts.length === 0) return ''
     /* Rim 60 (the slider's default) is the library's α0.5, hence 5/6:
      * 60 → 35% along the edges and 50% on the lit corners. */
@@ -157,7 +171,7 @@ function liquidGlassCss(): string {
    * an optional floor: text surfaces (menus) must keep a readable fill even
    * when the 玻璃厚度 knob is dragged to 0, otherwise the page behind turns
    * into grey smudges under the labels. */
-  const material = `background-color:color-mix(in srgb, var(--dsu-lg-surface) max(var(--dsu-lg-fill-floor, 0%), calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%)), transparent)!important;background-image:linear-gradient(180deg, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 125%), transparent), color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 50%), transparent) 55%, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%), transparent))!important;backdrop-filter:${backdrop};-webkit-backdrop-filter:${backdrop};box-shadow:var(--dsu-lg-shadow),inset 0 calc(var(--dsu-lg-rh) * -.5) var(--dsu-lg-rh) color-mix(in srgb, var(--dsu-lg-depth) calc(var(--dsu-lg-depth-a) * 100%), transparent)`
+  const material = `background-color:color-mix(in srgb, var(--dsu-lg-surface) max(var(--dsu-lg-fill-floor, 0%), calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%)), transparent)!important;background-image:linear-gradient(180deg, color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * 100%), transparent), transparent 60%),linear-gradient(180deg, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 125%), transparent), color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 50%), transparent) 55%, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%), transparent))!important;backdrop-filter:${backdrop};-webkit-backdrop-filter:${backdrop};box-shadow:var(--dsu-lg-shadow),inset 0 calc(var(--dsu-lg-rh) * -.5) var(--dsu-lg-rh) color-mix(in srgb, var(--dsu-lg-depth) calc(var(--dsu-lg-depth-a) * 100%), transparent)`
   /* `layer` surfaces: the element keeps no material of its own (no backdrop
    * containing block, so fixed descendants stay viewport-fixed); the material
    * paints on a z-index:-1 ::before, which is isolated so it sits above the
@@ -171,6 +185,11 @@ function liquidGlassCss(): string {
     return `${sels.join(',')}{position:relative;isolation:isolate;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}\n`
       + `${sels.map(sel => `${sel}::before`).join(',')}{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;${material}}`
   }).join('\n')
+  /* A mask's own dimming must survive: the glass only takes its shape and
+   * blur away, and a neutral scrim keeps the page behind from competing. */
+  const skinCancel = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']{background-color:var(--dsu-lg-host-scrim, rgb(0 0 0 / .46))!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-radius:0!important;--dsu-lg-lens-gate:blur(0px)}`
+    + `\nhtml[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']::before,\nhtml[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']::after{content:none!important;display:none!important}`
+  const skinFlat = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${FLAT_ATTR}='1']{background-color:transparent!important;background-image:none!important}`
   return `@property --dsu-lg-fill{syntax:'<number>';inherits:true;initial-value:.1}
 @property --dsu-lg-rim-a{syntax:'<number>';inherits:true;initial-value:.6}
 @property --dsu-lg-sheen-a{syntax:'<number>';inherits:true;initial-value:.3}
@@ -192,13 +211,23 @@ html[data-dsu-lg-engine='1'] [data-dsu-lg-gl-surface='1'][data-dsu-lg-gl-surface
    of page rows, and at 玻璃厚度 0..53 whatever is behind (an accent-filled
    slider track) reads through the body. The menu has no lens (fields.ts), so
    the only remaining backdrop effect is its blur. */
-html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']{--dsu-lg-fill-mul:1.6;--dsu-lg-blur-mul:.7;--dsu-lg-fill-floor:96%;/* A menu is a text surface sitting on top of page rows; even 15% translucency
-   showed a bright accent slider behind as a blue band, so menus stay almost
-   solid (the rim, radius, shadow and a 4% tint still read as the material).
-   The host portals menus inside the settings dialog, so the dialog's inline
-   lens variable is inherited by a card-sized element wearing the dialog-sized
-   refraction lens — that bent the slider into a band along the rim. Gate it
-   off here (same knob the scroll gate uses); fields.ts marks menus lens:false. */
+html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog'],
+html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']{--dsu-lg-blur-mul:2;--dsu-lg-bright-mul:1.05;--dsu-lg-face:.06}
+/* The dialog face sits on a dimmed dark page: the stock dark surface tint is
+   itself gray, so a low-fill pane reads as a flat gray slab under the rim.
+   A wider frost (2× the user's blur), a slight backdrop lift and a faint
+   white top-face wash give the pane a frosted-glass read without turning it
+   opaque; menus keep their own denser tier above. */
+html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']{--dsu-lg-fill-mul:1.6;--dsu-lg-blur-mul:2.4;--dsu-lg-face:.065;--dsu-lg-bright-mul:1.04;--dsu-lg-fill-floor:58%;/* A menu is a text surface sitting right on page rows. It used to keep a
+   96% floor and a 3.5px blur, which read as a flat opaque slab with a rim
+   (the same symptom the dialog plates had); a bright accent slider behind
+   showed through as a blue band. At 58% floor + 2.4× blur (≈12px) + a top
+   wash the backdrop melts into frosted colour instead of readable bands,
+   and labels still hold on white/coloured strips. The host portals menus
+   inside the settings dialog, so the dialog's inline lens variable is
+   inherited by a card-sized element wearing the dialog-sized refraction
+   lens — that bent the slider into a band along the rim. Gate it off here
+   (the same knob the scroll gate uses); fields.ts marks menus lens:false. */
 --dsu-lg-lens-gate:blur(0px)}
 html[${LG_FLAG}='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']{--dsu-lg-fill-mul:1.25}
 html[${LG_FLAG}='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']:focus-within{--dsu-lg-rim-boost:1.4}
@@ -212,11 +241,18 @@ html[${LG_FLAG}='1'][data-dsu-lg-anim='1'] body{transition:--dsu-lg-fill .18s ea
 html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu'],
 html[${LG_FLAG}='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']{transition:transform .18s cubic-bezier(.2,.9,.2,1.2);transform:translate(calc(var(--dsu-lg-drag-x, 0px) * .05),calc(var(--dsu-lg-drag-y, 0px) * .05)) scale(calc(1 + var(--dsu-lg-press, 0) * .02))}
 html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] body:not([data-ds-dark-theme]) [role='dialog']{text-shadow:0 1px 0 color-mix(in srgb, var(--dsu-lg-edge) 12%, transparent)}
+html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] body:not([data-ds-dark-theme]) [${SKIN_ATTR}='1']{text-shadow:0 1px 0 color-mix(in srgb, var(--dsu-lg-edge) 12%, transparent)}
 ${radiusRules}
 ${anchorRule}
+${skinAnchorRule}
 ${rimRule()}
 ${pseudoAfter}{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;background:radial-gradient(90% 60% at 18% 6%, color-mix(in srgb, var(--dsu-lg-rim-color) calc(var(--dsu-lg-sheen-a) * 85%), transparent), transparent 68%),radial-gradient(80% 55% at 82% 94%, color-mix(in srgb, var(--dsu-lg-rim-color) calc(var(--dsu-lg-sheen-a) * 45%), transparent), transparent 66%);${ringMask};mix-blend-mode:plus-lighter;animation:dsuLgSheen var(--dsu-lg-sheen-dur) ease-in-out infinite alternate;animation-play-state:paused}
 ${pseudoAfterRun}{animation-play-state:running}
+/* Overlay skin adoption (overlay-skin.ts): a mask that hosts an adopted
+   panel gives its static role=dialog material back to the page, and opaque
+   plates inside an adopted panel turn transparent so the glass face shows. */
+${skinCancel}
+${skinFlat}
 /* While a scroll gesture is in flight the dialog drops its refraction lens and
    freezes its sheen: scrolling turns the backdrop into new damage on every
    frame, and this is the one element whose filter chain (feImage + three
@@ -224,8 +260,10 @@ ${pseudoAfterRun}{animation-play-state:running}
    frame of the settings dialog costs ≈63ms of GPU time with the lens and the
    animated sheen, ≈11ms with both off; the edge band is not legible while the
    content moves anyway, and both come back ≈220ms after the wheel stops. */
-html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog']{--dsu-lg-lens-gate:blur(0px)}
-html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog']::after{animation-play-state:paused!important}
+html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog'],
+html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']{--dsu-lg-lens-gate:blur(0px)}
+html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog']::after,
+html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']::after{animation-play-state:paused!important}
 /* A menu keeps its backdrop-filter while the page scrolls underneath, and the
    compositor freezes that snapshot until the gesture ends — the pre-scroll
    content (an accent slider) stayed painted inside the card, which reads as the
@@ -345,6 +383,14 @@ export function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined)
     }
   }
   writeLiquidVars(root, lg)
+  /* Third-party overlay panels: discover/adopt on every apply, clean up when
+   * the dialog surface switch is off. Observers keep new mounts covered. */
+  if (lg.liquidGlassSurfaceDialog) {
+    startOverlaySkin()
+    sweepOverlaySkin(lg)
+  } else {
+    sweepOverlaySkin(null)
+  }
   startLgPointer()
   startLgScroll()
   /* The material is only visible when the shell stops painting an opaque
@@ -405,6 +451,7 @@ export function disableLiquidGlass(): void {
   if (lgAnimTimer !== null && typeof window !== 'undefined') window.clearTimeout(lgAnimTimer)
   lgAnimTimer = null
   for (const surface of LG_SURFACES) root.removeAttribute(`data-dsu-lg-${surface.key}`)
+  stopOverlaySkin()
   stopLgPointer()
   stopLgScroll()
   stopLiquidLens()
@@ -689,6 +736,7 @@ function sweepLiquidLens(lg: LiquidGlassConfig | null): void {
       }
       for (const node of nodes) {
         if (!(node instanceof HTMLElement)) continue
+        if (node.hasAttribute(SKIN_HOST_ATTR)) continue
         if (lgLensElements.size >= 24 && !lgLensElements.has(node)) continue
         seen.add(node)
         if (!lgLensElements.has(node)) {
@@ -697,6 +745,20 @@ function sweepLiquidLens(lg: LiquidGlassConfig | null): void {
         }
         applyLensTo(node, lg)
       }
+    }
+  }
+  /* Adopted third-party overlay panels follow the dialog surface switch. */
+  if (lg.liquidGlassSurfaceDialog) {
+    for (const node of document.querySelectorAll(`[${SKIN_ATTR}='1']`)) {
+      if (!(node instanceof HTMLElement)) continue
+      if (node.hasAttribute(SKIN_HOST_ATTR) || seen.has(node)) continue
+      if (lgLensElements.size >= 24 && !lgLensElements.has(node)) continue
+      seen.add(node)
+      if (!lgLensElements.has(node)) {
+        lgLensElements.add(node)
+        lgLensResize?.observe(node)
+      }
+      applyLensTo(node, lg)
     }
   }
   for (const el of [...lgLensElements]) {
@@ -739,12 +801,23 @@ function sweepNewLensNodes(): void {
       }
       for (const node of nodes) {
         if (!(node instanceof HTMLElement)) continue
+        if (node.hasAttribute(SKIN_HOST_ATTR)) continue
         if (lgLensElements.has(node)) continue
         if (lgLensElements.size >= 24) continue
         lgLensElements.add(node)
         lgLensResize?.observe(node)
         applyLensTo(node, lg)
       }
+    }
+  }
+  if (lg.liquidGlassSurfaceDialog) {
+    for (const node of document.querySelectorAll(`[${SKIN_ATTR}='1']`)) {
+      if (!(node instanceof HTMLElement)) continue
+      if (node.hasAttribute(SKIN_HOST_ATTR) || lgLensElements.has(node)) continue
+      if (lgLensElements.size >= 24) continue
+      lgLensElements.add(node)
+      lgLensResize?.observe(node)
+      applyLensTo(node, lg)
     }
   }
 }

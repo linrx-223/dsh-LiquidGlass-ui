@@ -561,6 +561,28 @@
     inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 20%, transparent);
 }
 
+.selectTriggerWide {
+  width: 100%;
+  max-width: none;
+}
+
+/* 可见字段标签 + 触发器的独立字段布局（参考站 GlassSelect 的 label 在上）。 */
+.selectField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  max-width: 320px;
+}
+
+.selectFieldLabel {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--dsw-alias-label-primary);
+}
+
 .selectSmall {
   height: 28px;
   padding: 0 10px;
