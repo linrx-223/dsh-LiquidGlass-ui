@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.40.1
+# DSH LiquidGlass UI · v1.41.0
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -42,6 +42,14 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 | 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
 ![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+
+### 更新日志 · v1.41.0
+
+- **原生控件玻璃皮肤**：设置页原生 `checkbox` / `select` 自动叠上 GlassCheckbox / GlassSelect，保留原生焦点、键盘、表单语义与写回。
+- **思考光球**：运行中回合显示 22px 粒子玻璃球 + 阶段胶囊（thinking / searching / working 等阶段），设置 → 动效可关。
+- **输入区玻璃交互**：清空按钮（Lexical 清空）+ 发送键状态机（发送中 / 已发送 / 失败可重试）。
+- **全壳浮层自动玻璃**：自动识别第三方 `role=dialog` / `aria-modal` / 原生 `<dialog>` 弹窗，解析全屏遮罩到内层卡片并透明化内层实底板块；修复费用明细等弹窗「深灰面板 + 四周玻璃圈」。菜单与弹窗改用更宽模糊 + 面高光 + 暗色提亮，深色下不再像实心灰盒。
+- 修复插件市场嵌在宿主页面时吸顶标题 / 分类栏透出卡片的问题；包与仓库更名为 `@linrx-223/dsh-LiquidGlass-ui`。
 
 ### 功能模块一览
 
@@ -567,6 +575,14 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 
 ![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
 
+### v1.41.0 release notes
+
+- **Native control glass skins**: stock settings `checkbox` / `select` controls are overlaid with GlassCheckbox / GlassSelect while keeping native focus, keyboard, form semantics and value write-back.
+- **Thinking orbs**: running turns show a 22px particle glass orb with a phase capsule (thinking / searching / working, …), toggleable in Settings → Motion.
+- **Composer glass actions**: a clear button (Lexical clear) and a send-button state machine (sending / sent / failed-retry).
+- **Automatic overlay glass**: third-party `role=dialog` / `aria-modal` / native `<dialog>` overlays are detected, full-viewport masks resolve to their inner card, and opaque inner plates are flattened — fixing the "flat dark panel inside a glass ring" look on the fee dialog and others. Menus and dialogs get a wider frost, face wash and dark-mode lift so they no longer read as solid gray slabs.
+- Fixed the embedded plugin-market sticky header / category bar letting cards show through; package and repository renamed to `@linrx-223/dsh-LiquidGlass-ui`.
+
 ### Feature modules
 
 | Module | Where | What |
@@ -1042,7 +1058,7 @@ dsh-client-ui-custom/
 │       ├── markdown/             # user-message Markdown
 │       ├── marketplace/          # marketplace tab
 │       └── motion/               # motion engine and settings page
-├── tests/                        # 299 vitest tests
+├── tests/                        # 335 vitest tests
 ├── assets/                       # README screenshots
 ├── scripts/build.mjs             # tsc + tsdown build driver
 └── tsdown.config.ts              # self-contained bundle config
