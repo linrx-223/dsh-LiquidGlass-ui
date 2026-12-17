@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.41.0
+# DSH LiquidGlass UI · v1.41.1
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -42,6 +42,10 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 | 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
 ![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+
+### 更新日志 · v1.41.1
+
+- 修复液态玻璃参数偶发「有个参数没能写入设置，请重试。」：设置写入串行化并对 Host revision 冲突自动重读重试，单次失败不再永久停写，错误提示在后续写入成功后自动消失。
 
 ### 更新日志 · v1.41.0
 
@@ -575,6 +579,10 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 
 ![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
 
+### v1.41.1 release notes
+
+- Fixed the intermittent "A value was not written to the settings" banner on liquid-glass knobs: settings writes are serialized and retry Host revision conflicts by re-reading the revision; one rejected write no longer disables later writes, and the banner clears after the next accepted write.
+
 ### v1.41.0 release notes
 
 - **Native control glass skins**: stock settings `checkbox` / `select` controls are overlaid with GlassCheckbox / GlassSelect while keeping native focus, keyboard, form semantics and value write-back.
@@ -1058,7 +1066,7 @@ dsh-client-ui-custom/
 │       ├── markdown/             # user-message Markdown
 │       ├── marketplace/          # marketplace tab
 │       └── motion/               # motion engine and settings page
-├── tests/                        # 335 vitest tests
+├── tests/                        # 339 vitest tests
 ├── assets/                       # README screenshots
 ├── scripts/build.mjs             # tsc + tsdown build driver
 └── tsdown.config.ts              # self-contained bundle config

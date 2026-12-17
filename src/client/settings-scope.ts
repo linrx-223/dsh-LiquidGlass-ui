@@ -120,7 +120,18 @@ export function createSettingsScope(
   }
   let value = buildValue()
   let revision: number | undefined
-  let remoteAvailable = true
+  /**
+   * Every optimistic edit + its Host write runs through one queue. Two
+   * concurrent mutate() calls would carry the same revision and the Host
+   * refuses the second with SETTINGS_CONFLICT (which used to leave the panel
+   * showing "有个参数没能写入设置" and, worse, stop all later writes).
+   */
+  let queue: Promise<unknown> = Promise.resolve()
+  const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.then(task, task)
+    queue = run.then(() => undefined, () => undefined)
+    return run
+  }
   let snap: SettingsSnapshot = { status: 'ready', value, writable: true }
   const listeners = new Set<(snapshot: SettingsSnapshot) => void>()
   /** Snapshot identity is stable between changes (React's useSyncExternalStore contract). */
@@ -141,7 +152,12 @@ export function createSettingsScope(
   const adopt = (view: unknown): void => {
     if (view === undefined || view === null || typeof view !== 'object') return
     const settingsView = view as SettingsView
-    if (typeof settingsView.revision === 'number') revision = settingsView.revision
+    if (typeof settingsView.revision === 'number') {
+      /* A delayed describe() that was read before a write we already made
+       * must not rewind the revision (the next mutate would conflict). */
+      if (revision !== undefined && settingsView.revision < revision) return
+      revision = settingsView.revision
+    }
     const incoming = settingsView.value
     if (incoming === undefined || incoming === null || typeof incoming !== 'object') return
     preset = presetOf(incoming)
@@ -167,14 +183,33 @@ export function createSettingsScope(
     emit()
   }
   /**
+   * Host revision refusal (`SETTINGS_CONFLICT`) — the write should be re-read
+   * and retried, not treated as a permanent failure. The RPC error may carry
+   * the code on the object or only in its message (`settings namespace "…"
+   * changed since it was read (expected revision N, now M)`).
+   */
+  const isConflict = (error: unknown): boolean => {
+    if (error !== null && typeof error === 'object') {
+      const record = error as { code?: unknown; message?: unknown }
+      if (/settings\/conflict|conflict|stale/i.test(String(record.code ?? ''))) return true
+      return /changed since it was read|settings\/conflict|revision conflict/i.test(String(record.message ?? ''))
+    }
+    return /changed since it was read|settings\/conflict|revision conflict/i.test(String(error))
+  }
+  const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
+  /**
    * Push ops through the Host. Resolves true when accepted, false when the
    * remote service rejected/unavailable; callers revert their optimistic
    * local change on false so the UI never shows a phantom write.
+   *
+   * Conflict refusals re-read the namespace revision and retry a few times;
+   * other refusals fail this write only, never disables later writes (a
+   * transient rejection used to poison the whole session until reload).
    */
   const write = async (ops: readonly SettingsOp[]): Promise<boolean> => {
-    if (!remoteAvailable) return false
     let lastError: unknown
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = 4
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         const answer = await remote.mutate(NS, ops, revision) as { ok?: boolean; value?: SettingsView; error?: unknown } | SettingsView | null | undefined
         if (answer !== null && typeof answer === 'object' && (answer as { ok?: unknown }).ok === false) {
@@ -190,18 +225,16 @@ export function createSettingsScope(
         return true
       } catch (error) {
         lastError = error
-        const message = String((error as { message?: unknown } | null)?.message ?? error)
-        if (attempt === 0 && /changed since it was read|revision/i.test(message)) {
-          try {
-            const view = await fetchView()
-            if (view?.revision !== undefined) revision = view.revision
-          } catch { /* keep the original error below */ }
-          continue
+        if (!isConflict(error) || attempt === maxAttempts - 1) break
+        try {
+          const view = await fetchView()
+          if (view?.revision !== undefined) revision = view.revision
+          else await wait(40 * (attempt + 1))
+        } catch {
+          await wait(40 * (attempt + 1))
         }
-        break
       }
     }
-    remoteAvailable = false
     console.warn('ui-custom: settings write rejected; the optimistic change was reverted', lastError)
     return false
   }
@@ -224,7 +257,6 @@ export function createSettingsScope(
        * Host accepts it, which is a better probe than the describe snapshot. */
       if (view !== undefined) adopt(view)
     } catch (error) {
-      remoteAvailable = false
       console.warn('ui-custom: settings service unavailable, using the loader config', error)
     }
   }
@@ -251,75 +283,83 @@ export function createSettingsScope(
         listeners.delete(listener)
       }
     },
-    async set(field, next) {
-      const previous = { ...explicit }
-      const reverted = isSame(defaultOf(field), next)
-      if (reverted) delete explicit[field]
-      else explicit[field] = next
-      value = buildValue()
-      mirror()
-      emit()
-      const ok = await write([{ op: reverted ? 'unset' : 'set', path: [field], value: next }])
-      if (!ok) {
-        explicit = previous
-        value = buildValue()
-        mirror()
-        emit()
-      }
-      return ok
-    },
-    async unset(field) {
-      const previous = { ...explicit }
-      delete explicit[field]
-      value = buildValue()
-      mirror()
-      emit()
-      const ok = await write([{ op: 'unset', path: [field] }])
-      if (!ok) {
-        explicit = previous
-        value = buildValue()
-        mirror()
-        emit()
-      }
-      return ok
-    },
-    /* One mutate() for a whole batch: parallel writes share a stale revision
-     * and all but the first are rejected by the host. */
-    async setMany(entries) {
-      const previous = { ...explicit }
-      const ops: SettingsOp[] = []
-      for (const [field, next] of entries) {
+    set(field, next) {
+      return enqueue(async () => {
+        const previous = { ...explicit }
         const reverted = isSame(defaultOf(field), next)
         if (reverted) delete explicit[field]
         else explicit[field] = next
-        ops.push({ op: reverted ? 'unset' : 'set', path: [field], value: next })
-      }
-      value = buildValue()
-      mirror()
-      emit()
-      const ok = await write(ops)
-      if (!ok) {
-        explicit = previous
         value = buildValue()
         mirror()
         emit()
-      }
-      return ok
+        const ok = await write([{ op: reverted ? 'unset' : 'set', path: [field], value: next }])
+        if (!ok) {
+          explicit = previous
+          value = buildValue()
+          mirror()
+          emit()
+        }
+        return ok
+      })
     },
-    async unsetMany(fields) {
-      const previous = { ...explicit }
-      for (const field of fields) delete explicit[field]
-      value = buildValue()
-      mirror()
-      emit()
-      const ok = await write(fields.map(field => ({ op: 'unset', path: [field] })))
-      if (!ok) {
-        explicit = previous
+    unset(field) {
+      return enqueue(async () => {
+        const previous = { ...explicit }
+        delete explicit[field]
         value = buildValue()
         mirror()
         emit()
-      }
-      return ok
+        const ok = await write([{ op: 'unset', path: [field] }])
+        if (!ok) {
+          explicit = previous
+          value = buildValue()
+          mirror()
+          emit()
+        }
+        return ok
+      })
+    },
+    /* One mutate() for a whole batch, serialized behind any single-field
+     * writes still in flight so no two calls share a revision. */
+    setMany(entries) {
+      return enqueue(async () => {
+        const previous = { ...explicit }
+        const ops: SettingsOp[] = []
+        for (const [field, next] of entries) {
+          const reverted = isSame(defaultOf(field), next)
+          if (reverted) delete explicit[field]
+          else explicit[field] = next
+          ops.push({ op: reverted ? 'unset' : 'set', path: [field], value: next })
+        }
+        value = buildValue()
+        mirror()
+        emit()
+        const ok = await write(ops)
+        if (!ok) {
+          explicit = previous
+          value = buildValue()
+          mirror()
+          emit()
+        }
+        return ok
+      })
+    },
+    unsetMany(fields) {
+      return enqueue(async () => {
+        const previous = { ...explicit }
+        for (const field of fields) delete explicit[field]
+        value = buildValue()
+        mirror()
+        emit()
+        const ok = await write(fields.map(field => ({ op: 'unset', path: [field] })))
+        if (!ok) {
+          explicit = previous
+          value = buildValue()
+          mirror()
+          emit()
+        }
+        return ok
+      })
     },
   }
 }

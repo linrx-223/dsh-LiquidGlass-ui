@@ -96,13 +96,13 @@ export function LiquidGlassPanel({
   /** Persist through the injected action and surface a rejected write. */
   const persist = (field: string, next: number | boolean): void => {
     Promise.resolve(setLiquid(field, next)).then((ok) => {
-      if (ok !== false) return
-      setFailed(true)
+      // A later accepted write clears an earlier transient rejection banner.
+      setFailed(ok === false)
     }).catch(() => setFailed(true))
   }
   const runBulk = (task: Promise<unknown> | void): void => {
     Promise.resolve(task).then((ok) => {
-      if (ok === false) setFailed(true)
+      setFailed(ok === false)
     }).catch(() => setFailed(true))
   }
   /** Drop every pending debounce + staged override (reset / preset bundle). */
