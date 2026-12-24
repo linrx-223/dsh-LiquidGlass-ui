@@ -268,3 +268,100 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     ])
   })
 })
+
+describe('scroll gating — only real backdrop scrolls drop the material', () => {
+  const scroller = (parent?: Element): HTMLDivElement => {
+    const el = document.createElement('div')
+    ;(parent ?? document.body).appendChild(el)
+    return el
+  }
+  const fire = (target: EventTarget): void => {
+    target.dispatchEvent(new Event('scroll'))
+  }
+
+  it('keeps the material while menus, dialogs and listboxes scroll their own content', () => {
+    applyLiquidGlass(enabled)
+    const root = document.documentElement
+    const menu = scroller()
+    menu.setAttribute('data-menu-material', 'translucent')
+    const menuList = scroller(menu)
+    const dialog = scroller()
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    const dialogBody = scroller(dialog)
+    const listbox = scroller()
+    listbox.setAttribute('role', 'listbox')
+    const listBody = scroller(listbox)
+    const gsel = scroller()
+    gsel.setAttribute('data-dsu-gsel-panel', '')
+    const gselBody = scroller(gsel)
+
+    for (const target of [menuList, dialogBody, listBody, gselBody]) {
+      for (let i = 0; i < 4; i++) fire(target)
+      expect(root.hasAttribute('data-dsu-lg-scrolling')).toBe(false)
+    }
+    menu.remove()
+    dialog.remove()
+    listbox.remove()
+    gsel.remove()
+  })
+
+  it('ignores an isolated programmatic scroll and flags a repeated gesture on one target', () => {
+    vi.useFakeTimers()
+    try {
+      applyLiquidGlass(enabled)
+      const root = document.documentElement
+      const page = scroller()
+      fire(page)
+      expect(root.hasAttribute('data-dsu-lg-scrolling')).toBe(false)
+
+      vi.advanceTimersByTime(20)
+      fire(page)
+      expect(root.getAttribute('data-dsu-lg-scrolling')).toBe('1')
+
+      /* Each further event inside the burst window keeps the tail alive. */
+      vi.advanceTimersByTime(100)
+      fire(page)
+      vi.advanceTimersByTime(200)
+      expect(root.getAttribute('data-dsu-lg-scrolling')).toBe('1')
+      vi.advanceTimersByTime(30)
+      expect(root.hasAttribute('data-dsu-lg-scrolling')).toBe(false)
+      page.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not combine isolated scrolls on different targets or across the burst window', () => {
+    vi.useFakeTimers()
+    try {
+      applyLiquidGlass(enabled)
+      const root = document.documentElement
+      const first = scroller()
+      const second = scroller()
+      fire(first)
+      vi.advanceTimersByTime(20)
+      fire(second)
+      expect(root.hasAttribute('data-dsu-lg-scrolling')).toBe(false)
+
+      vi.advanceTimersByTime(200)
+      fire(second)
+      expect(root.hasAttribute('data-dsu-lg-scrolling')).toBe(false)
+      vi.advanceTimersByTime(20)
+      fire(second)
+      expect(root.getAttribute('data-dsu-lg-scrolling')).toBe('1')
+      first.remove()
+      second.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the stylesheet gates that answer the scroll flag', () => {
+    applyLiquidGlass(enabled)
+    const css = styleText()
+    expect(css).toContain("[data-dsu-lg-scrolling='1']")
+    expect(css).toContain('--dsu-lg-lens-gate:blur(0px)')
+    expect(css).toContain('backdrop-filter:none!important')
+  })
+})

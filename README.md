@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.43.0
+# DSH LiquidGlass UI · v1.43.1
 
 DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻璃」材质，强调色、字体与动效即时生效，附带同源玻璃控件、可自定义快捷键、用量统计、历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
@@ -40,6 +40,10 @@ DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻
 | 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置面板） |
 
 ### 更新日志
+
+#### v1.43.1
+
+- **修复点击项目时背景模糊突变**：滚动降级只在真实滚动背景时生效（同一滚动目标在 120ms 内连续产生 `scroll` 事件）；滚动菜单 / 对话框 / 下拉列表自身内容，以及 `scrollIntoView` 这类单次程序化滚动，不再触发降级，菜单背景模糊与对话框折射保持稳定。
 
 #### v1.43.0
 
@@ -480,6 +484,10 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Motion | On (standard: conversation / sidebar / selection / new conversation / settings) |
 
 ### Release notes
+
+#### v1.43.1
+
+- **Fix background blur jumping on item clicks**: the temporary scroll downgrade now only engages for a real backdrop scroll (repeated `scroll` events on the same target within 120ms). Scrolling a menu / dialog / listbox's own content and one-off programmatic scrolls such as `scrollIntoView` no longer trigger it, so menu backdrop blur and dialog refraction stay stable.
 
 #### v1.43.0
 

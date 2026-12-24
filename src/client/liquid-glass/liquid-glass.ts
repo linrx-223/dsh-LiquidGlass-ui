@@ -40,6 +40,16 @@ const LG_SVG_ID = 'dsu-liquid-glass-svg'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 /** Set while a scroll gesture is in flight (see startLgScroll). */
 const LG_SCROLL_FLAG = 'data-dsu-lg-scrolling'
+/** Repeated scroll events on one target within this window form a gesture. */
+const LG_SCROLL_BURST_MS = 120
+/** Scroll containers inside these surfaces move their own content, not the
+ * backdrop behind the glass, so the material must keep its blur and lens. */
+const LG_SCROLL_INSIDE_SELECTOR = [
+  '[role="dialog"]', '[role="alertdialog"]', '[aria-modal="true"]', 'dialog[open]',
+  `[${SKIN_ATTR}='1']`,
+  '[data-menu-material]', '[role="menu"]', '[role="listbox"]', '[data-dsu-gsel-panel]',
+  `[${HOST_MATERIAL_ATTR}='1']`,
+].join(',')
 /** Longest side of a rasterised displacement map, in device-independent px.
  * The map is stretched back to the surface by feImage, so its resolution only
  * has to describe the edge band, not the surface (a 800×702 dialog used to
@@ -1048,22 +1058,44 @@ function stopLgPointer(): void {
 
 let lgScrollBound = false
 let lgScrollTimer: number | null = null
+let lgScrollTarget: EventTarget | null = null
+let lgScrollLast = 0
+let lgScrollStreak = 0
 
 /**
  * Flag a scroll gesture for `LG_SCROLL_TAIL` ms after its last event. The
  * stylesheet answers by dropping the dialog's refraction lens — the thing that
  * turns "new backdrop damage" into a 60ms frame.
  * Scroll events do not bubble, so this is a capture-phase listener on the
- * document (any scroller in the shell counts).
+ * document. Only real gestures count: scrolls inside a glass surface move its
+ * own content (backdrop unchanged), and an isolated scroll event is a
+ * programmatic `scrollIntoView` / `scrollTop` reset (menu open, tab switch),
+ * not a gesture — either must leave the material untouched.
  */
-function noteLgScroll(): void {
+function noteLgScroll(event: Event): void {
   if (lgState === null || typeof document === 'undefined' || typeof window === 'undefined') return
   const root = document.documentElement
   if (root.getAttribute(LG_FLAG) !== '1') return
-  if (root.getAttribute(LG_SCROLL_FLAG) !== '1') root.setAttribute(LG_SCROLL_FLAG, '1')
+  const target = event.target
+  if (target instanceof Element && target.closest(LG_SCROLL_INSIDE_SELECTOR) !== null) return
+  const now = Date.now()
+  const gap = now - lgScrollLast
+  const sameTarget = target === lgScrollTarget
+  if (!sameTarget || gap > LG_SCROLL_BURST_MS) {
+    lgScrollTarget = target
+    lgScrollStreak = 0
+  }
+  lgScrollLast = now
+  lgScrollStreak += 1
+  const active = root.getAttribute(LG_SCROLL_FLAG) === '1'
+  if (lgScrollStreak < 2 && !(active && sameTarget && gap <= LG_SCROLL_BURST_MS)) return
+  if (!active) root.setAttribute(LG_SCROLL_FLAG, '1')
   if (lgScrollTimer !== null) window.clearTimeout(lgScrollTimer)
   lgScrollTimer = window.setTimeout(() => {
     lgScrollTimer = null
+    lgScrollTarget = null
+    lgScrollLast = 0
+    lgScrollStreak = 0
     /* The element keeps its `--dsu-lg-lens`; only the stylesheet's gate var
      * held it back, so lifting the flag restores the lens with no re-raster. */
     document.documentElement.removeAttribute(LG_SCROLL_FLAG)
@@ -1079,6 +1111,9 @@ function startLgScroll(): void {
 function stopLgScroll(): void {
   if (lgScrollTimer !== null && typeof window !== 'undefined') window.clearTimeout(lgScrollTimer)
   lgScrollTimer = null
+  lgScrollTarget = null
+  lgScrollLast = 0
+  lgScrollStreak = 0
   if (!lgScrollBound) return
   lgScrollBound = false
   document.removeEventListener('scroll', noteLgScroll, { capture: true })
