@@ -1,6 +1,6 @@
 # DSH LiquidGlass UI · v1.43.0
 
-让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
+DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻璃」材质，强调色、字体与动效即时生效，附带同源玻璃控件、可自定义快捷键、用量统计、历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
 <div align="center">
 
@@ -16,9 +16,7 @@
 
 ### 简介
 
-Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：液态玻璃材质（唯一材质，通透度可调）与同源玻璃控件、强调色 / 字体 / 动效、可自定义快捷键、用量统计、浮动历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
-
-插件由七个**相互独立**的功能模块组成：`appearance`（外观）、`shortcuts`（快捷键）、`usage`（用量）、`history`（历史条）、`markdown`（用户消息 Markdown）、`marketplace`（插件市场）、`motion`（动效）。可在插件配置里用 `features` 白名单选择要安装的功能：
+插件由七个**相互独立**的功能模块组成：`appearance`（外观）、`shortcuts`（快捷键）、`usage`（用量）、`history`（历史条）、`markdown`（用户消息 Markdown）、`marketplace`（插件市场）、`motion`（动效引擎）。可在插件配置里用 `features` 白名单选择要安装的功能：
 
 ```yaml
 - id: ui-custom
@@ -27,58 +25,42 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：液�
     features: [appearance, shortcuts, usage]   # 只安装外观 + 快捷键 + 用量
 ```
 
-`features` 缺省或为空时，七个功能全部启用；未列出的功能不会注册设置页、设置行或 DOM 效果。
+`features` 缺省或为空时七个功能全部启用；未列出的功能不会注册设置页、设置行或 DOM 效果。
 
-**默认状态**（未做任何配置时）：
+**默认状态**（未做任何配置时，界面与原生一致）：
 
 | 模块 | 默认 |
 | --- | --- |
-| 外观 | 中性：不改强调色与字体，液态玻璃关闭，界面与原版一致 |
+| 外观 | 中性：默认强调色与字体，液态玻璃关闭 |
 | 快捷键 | 发送 `Enter`、换行 `Shift+Enter`；其余动作未绑定 |
 | 用量 | 设置页可用；浮层快捷键未绑定 |
 | 历史条 | 关闭（`historyPosition: 'off'`） |
-| Markdown | 关闭（用户消息按原生纯文本显示） |
-| 插件市场 | 设置页可用；需要可访问的清单源或 GitHub |
-| 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
+| Markdown | 关闭（`renderUserMarkdown: false`） |
+| 插件市场 | 设置页可用；读取默认清单源，GitHub 发现关闭 |
+| 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置面板） |
 
-### 更新日志 · v1.43.0
+### 更新日志
 
-- **外观页重构为三张卡片**：液态玻璃、配色与字体、动效；删除实时预览、一键预设画廊、背景 / 表面 / 质感区块、草稿预览与全屏 F2 预览，所有改动即时生效并自动保存。
-- **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 分叉、材质预设与 13 个参数；只留通透度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围，通透度同时派生玻璃填充与表面不透明度。
-- **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除思考光球与九状态展示、逐区动效开关与开关款式。
-- **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取但不再生效。
+#### v1.43.0
 
-- **保留 v1.42.x 的材质与性能修复**：DSH 0.3 宿主菜单材质统一（`MenuSurface` 内层 `.material` 隐藏、宿主 `blur(40px) saturate(150%)` 浮层接管）、按压光斑、GlassSwap 逐字模糊换字、第三方浮层入场 rise、共享 DOM 轮询器与位移图 LRU 缓存；「恢复默认外观」改为两段式点击确认（长按确认按钮随预设删除一并移除）。
+- **外观页重构为三张卡片**：液态玻璃、配色与字体、动效。删除实时预览、一键预设画廊、背景 / 表面 / 质感区块、草稿 / 预览 / 保存模型、全屏 F2 预览与思考光球；所有改动即时生效并自动保存（滑杆 240ms 防抖，失败回滚并提示）。
+- **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 表面分叉、材质预设与 13 个参数；只留通透度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围。通透度同时派生玻璃填充与表面不透明度。
+- **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除逐区动效开关、开关款式与思考光球展示。
+- **保留 v1.42.x 的材质与性能修复**：DSH 0.3 宿主菜单材质统一、按压光斑、GlassSwap 逐字模糊换字、第三方浮层入场 rise、共享 DOM 轮询器、位移图 LRU 缓存与外观滑杆预览快路径；「恢复默认外观」改为两段式点击确认。
+- **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取，但不再产生效果。
 
-### 更新日志 · v1.42.1
+#### v1.42.1
 
-- **DSH 0.3 材质统一**：接管 `MenuSurface`（账号菜单、模型/命令/下拉菜单等）并隐藏其内层宿主 `.material`，修复「实心灰面板 + 玻璃外圈」和搜索菜单内层 `role=menu` 重复套壳；自动识别其余使用宿主 `--dsw-specific-menu` + `blur(40px) saturate(150%)` 材质的表面（Todo / 队列 / 目标 / Worktree 停靠卡、时间线 dock、Cordis 面板、日程目录、HoverCard 预览及第三方浮层），统一为插件菜单层玻璃。
+- **DSH 0.3 材质统一**：接管 `MenuSurface`（账号菜单、模型 / 命令 / 下拉菜单等）并隐藏其内层宿主 `.material`，修复「实心灰面板 + 玻璃外圈」以及搜索菜单内层 `role=menu` 重复套壳；自动识别其余使用宿主 `--dsw-specific-menu` + `blur(40px) saturate(150%)` 材质的表面（Todo / 队列 / 目标 / Worktree 停靠卡、时间线 dock、Cordis 面板、日程目录、HoverCard 预览及第三方浮层），统一为插件菜单层玻璃。
 
-### 更新日志 · v1.42.0
+#### v1.42.0
 
-- **性能**：材质滑块拖动走快路径——滑杆 tick 只写变化的 CSS 变量，不再同步重扫第三方浮层；浮层 / 透镜扫描按帧合并，位移图 LRU 缓存；保存外观改为单次批量写入；预设比对预计算、实时预览缩略图 memo + containment、`applyConfig` 去重写入与壁纸取色缓存；5 个 DOM 增强器合并为 1 个共享轮询器（后台暂停）；上游 WebGL 引擎同步到 v4.0.3。
-- **同款动效**：按压光斑（弹窗 / 菜单 / 输入区控件按压处亮起柔光，菜单项为轻量选择光）、GlassSwap 逐字模糊换字（玻璃下拉触发器、发送键三态标签）、第三方浮层入场 rise 一次性动画、长按确认（「恢复默认」与删除我的预设需按住约 0.6 秒，提前松手取消；支持键盘按住）。
+- **性能**：材质滑杆拖动走快路径（只写变化的 CSS 变量）；浮层 / 透镜扫描按帧合并；位移图 LRU 缓存；`applyConfig` 去重写入；5 个 DOM 增强器合并为 1 个共享轮询器（后台暂停）。
+- **同款动效**：按压光斑（弹窗 / 菜单 / 输入区控件按压处亮起柔光，菜单项为轻量选择光）、GlassSwap 逐字模糊换字（玻璃下拉触发器、发送键三态标签）、第三方浮层入场 rise 一次性动画。
 
-### 更新日志 · v1.41.3
+#### v1.41.3
 
-- 玻璃复选框皮肤不再作用到对话记录里的 Markdown 任务清单（`[data-chat-flow]` / `[data-chat-anchor-key]` 内的原生复选框保留宿主原样）；设置、费用页、弹窗等处的 GlassCheckbox 玻璃复选框保持不变。
-
-### 更新日志 · v1.41.2
-
-- **思考光球九状态预览**：设置 → 动效 的「思考光球」下方新增完整展示区——顶部大号阶段胶囊 + 3×3 九状态网格（等待指令 / 正在聆听 / 正在思考 / 制定计划 / 检索资料 / 连接工具 / 执行任务 / 推理解题 / 撰写回复），点击任一状态即可实时预览对应粒子球变形。
-- 运行中状态行补齐阶段映射：通用工具调用显示「连接工具…」，流式推理显示「推理解题…」；兼容 DSH 0.3.0-rc.5。
-
-### 更新日志 · v1.41.1
-
-- 修复液态玻璃参数偶发「有个参数没能写入设置，请重试。」：设置写入串行化并对 Host revision 冲突自动重读重试，单次失败不再永久停写，错误提示在后续写入成功后自动消失。
-
-### 更新日志 · v1.41.0
-
-- **原生控件玻璃皮肤**：设置页原生 `checkbox` / `select` 自动叠上 GlassCheckbox / GlassSelect，保留原生焦点、键盘、表单语义与写回。
-- **思考光球**：运行中回合显示 22px 粒子玻璃球 + 阶段胶囊（thinking / searching / working 等阶段），设置 → 动效可关。
-- **输入区玻璃交互**：清空按钮（Lexical 清空）+ 发送键状态机（发送中 / 已发送 / 失败可重试）。
-- **全壳浮层自动玻璃**：自动识别第三方 `role=dialog` / `aria-modal` / 原生 `<dialog>` 弹窗，解析全屏遮罩到内层卡片并透明化内层实底板块；修复费用明细等弹窗「深灰面板 + 四周玻璃圈」。菜单与弹窗改用更宽模糊 + 面高光 + 暗色提亮，深色下不再像实心灰盒。
-- 修复插件市场嵌在宿主页面时吸顶标题 / 分类栏透出卡片的问题；包与仓库更名为 `@linrx-223/dsh-LiquidGlass-ui`。
+- 玻璃复选框皮肤不再作用到对话记录里的 Markdown 任务清单；设置、费用页、弹窗等处的 GlassCheckbox 玻璃复选框保持不变。
 
 ### 功能模块一览
 
@@ -87,10 +69,10 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：液�
 | `appearance` | 设置 → 外观 | 液态玻璃、配色与字体、动效三张卡片 |
 | `shortcuts` | 设置 → 快捷键 | 新建对话、切换模型、切换思考强度、发送 / 换行手势、用量面板、默认工作区、模型直达 |
 | `usage` | 设置 → 用量；任意界面浮层 | 时间窗口与模型筛选、KPI、用量趋势、会话排行 |
-| `history` | 设置 → 通用；对话边缘 | 浮动历史条位置 / 条数、点击跳转、悬挂回合 |
-| `markdown` | 设置 → 通用；用户消息 | 用户与插话消息的 Markdown 渲染 |
+| `history` | 设置 → 通用设置；对话边缘 | 浮动历史条位置 / 条数、点击跳转、悬挂回合 |
+| `markdown` | 设置 → 通用设置；用户消息 | 用户与插话消息的 Markdown 渲染 |
 | `marketplace` | 设置 → 内置插件 → 插件市场 | 第三方插件清单、GitHub 发现、一键安装 YAML |
-| `motion` | 设置 → 外观 · 动效卡片 | 对话 / 侧栏 / 选中框 / 新建对话 / 设置动效，总开关 + 标准 / 轻柔 / 灵动三档 |
+| `motion` | 设置 → 外观 · 动效卡片 | 对话 / 侧栏 / 选中框 / 新建对话 / 设置面板动效，总开关 + 三档风格 |
 
 ### 安装
 
@@ -113,8 +95,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 然后重启 `dsh web`。产物（`lib/`）随仓库分发，安装时无需构建。
 
-> 若安装报 `pnpm: Command failed ... git ls-remote`，多为网络到 GitHub 不稳定，重试或配置代理即可；若提示需要 `allowBuilds`，按提示把对应键加入
-> `~/.dsh/profiles/web/pnpm-workspace.yaml` 后重跑安装命令。
+> 若安装报 `pnpm: Command failed ... git ls-remote`，多为网络到 GitHub 不稳定，重试或配置代理即可；若提示需要 `allowBuilds`，按提示把对应键加入 `~/.dsh/profiles/web/pnpm-workspace.yaml` 后重跑安装命令。
 
 ---
 
@@ -126,42 +107,71 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 2. **配色与字体**——强调色、字体搭配、字号缩放；
 3. **动效**——界面动效总开关与标准 / 轻柔 / 灵动三档。
 
-页脚「恢复默认外观」需要再点一次确认，会把强调色、字体、字号与全部液态玻璃字段 unset 回默认（液态玻璃回到关闭）。
+页脚「恢复默认外观」需要再点一次确认（3 秒内有效），会把强调色、字体、字号与全部液态玻璃字段 unset 回默认（液态玻璃回到关闭）；动效保持自己的开关。
 
 #### 液态玻璃
 
 液态玻璃是插件里唯一的玻璃材质，渲染走同一条 CSS / SVG 路径：`backdrop-filter` 模糊与饱和 + 基于圆角 SDF 的 SVG 位移透镜（弹窗、输入框、侧边栏、顶栏）+ 1px 镜面高光 + 底部深度阴影。背景保持原版深色，材质不绘制壁纸。
 
 - **启用液态玻璃**：总开关，默认关闭；关闭即恢复原样。
-- **通透度**（0–100）：唯一的透明度滑杆。它同时派生玻璃本体的填充浓度（0.05–0.10）与各表面的不透明度（100% → 10%）；数值越高，玻璃后的界面内容越明显。
+- **通透度**（`liquidGlassBase`，0–100）：唯一的透明度滑杆。它同时派生玻璃本体的填充浓度与各表面的不透明度：
+
+| 通透度 | 玻璃填充 | 表面不透明度 |
+| --- | --- | --- |
+| 0（更实） | 0.10 | 100% |
+| 50 | 0.075 | 55% |
+| 100（更透） | 0.05 | 10% |
+
 - **高级调节**（默认收起）：
 
 | 键 | 范围 | 默认 | 含义 |
 | --- | --- | --- | --- |
-| `liquidGlassBase` | 0–100 | 0 | 通透度（见上） |
 | `liquidGlassBlur` | 0–30 | 2 | 背景虚化半径 |
-| `liquidGlassRefractionAmount` | 0–40 | 24 | 边缘折射强度（折射带宽度取一半） |
-| `liquidGlassRadius` | 8–32 | 24 | 弹窗 / 菜单 / 输入框 / 侧边栏的圆角 |
+| `liquidGlassRefractionAmount` | 0–40 | 24 | 边缘折射强度（折射带宽度取一半，0 = 关闭透镜） |
+| `liquidGlassRadius` | 8–32 | 24 | 弹窗 / 菜单 / 输入框 / 侧边栏的玻璃圆角 |
 | `liquidGlassShadow` | 0–100 | 60 | 玻璃表面投影强度 |
 
 - **应用范围**（默认开启弹窗 / 菜单 / 输入框）：
 
 | 键 | 默认 | 界面 |
 | --- | --- | --- |
-| `liquidGlassSurfaceDialog` | 开 | 弹窗（`[role=dialog]`） |
-| `liquidGlassSurfaceMenu` | 开 | 菜单（`[role=menu]`） |
+| `liquidGlassSurfaceDialog` | 开 | 弹窗（`[role=dialog]` 与自动采纳的第三方浮层） |
+| `liquidGlassSurfaceMenu` | 开 | 菜单（`[role=menu]` 与 DSH 0.3 宿主菜单材质表面） |
 | `liquidGlassSurfaceComposer` | 开 | 输入框（会话输入区卡片） |
 | `liquidGlassSurfaceSidebar` | 关 | 侧边栏 |
 | `liquidGlassSurfaceHeader` | 关 | 顶栏 |
 
-- 菜单与代码块不做边缘透镜：菜单尺寸小、直接压在页面行上，边缘透镜会把后方的强调色滑杆折成一条蓝边；菜单保留自己的填充下限，保证文字可读。代码块不再提供玻璃表面。
-- 侧边栏的材质画在 `::before` 层而不是元素本身：元素上的 `backdrop-filter` 会成为 `position: fixed` 子元素的包含块，把折叠按钮顶进品牌行。
-- 旧版的材质档位、WebGL 分叉、材质预设与其余参数（`glass`、`wallpaperBlur`、`liquidGlassFill`、`liquidGlassSaturate`、`liquidGlassBrightness`、`liquidGlassRefractionHeight`、`liquidGlassDispersion`、`liquidGlassRim`、`liquidGlassSheen`、`liquidGlassSheenSpeed`、`liquidGlassDepth`、`liquidGlassSurfaceCode` 等）不再生效；旧配置仍可加载，会被忽略。
+补充说明：
+
+- **菜单与宿主材质表面**不做边缘透镜，并保留 58% 的填充下限，避免把后方的强调色滑杆折成一条蓝边、保证文字可读；DSH 0.3 的 `MenuSurface` 内层 `.material` 会被隐藏，其余宿主 `blur(40px) saturate(150%)` 表面自动并入菜单层材质。
+- **侧边栏**的材质画在 `::before` 层而不是元素本身：元素上的 `backdrop-filter` 会成为 `position: fixed` 子元素的包含块，把折叠按钮顶进品牌行。
+- **第三方弹窗**：自动识别 `role=dialog` / `aria-modal` / 原生 `<dialog>` 浮层，按弹窗表面处理并透明化内层实底板块；新采纳的浮层播一次入场 rise。
+- **交互反馈**：弹窗 / 菜单 / 输入区内的按钮按压时出现柔光；玻璃下拉触发器与发送键标签变化时逐字模糊换字。
+- 旧版材质档位、WebGL 表面分叉、材质预设与其余参数（`glass`、`wallpaperBlur`、`liquidGlassFill`、`liquidGlassSaturate`、`liquidGlassBrightness`、`liquidGlassRefractionHeight`、`liquidGlassDispersion`、`liquidGlassRim`、`liquidGlassSheen`、`liquidGlassSheenSpeed`、`liquidGlassDepth`、`liquidGlassSurfaceCode` 等）不再生效；旧配置仍可加载，会被忽略。
 
 #### 配色与字体
 
-- **强调色**：六枚预设色点（黛青 / 黛蓝 / 藕荷 / 杏金 / 雾灰 / 墨紫）+ 自定义取色器，整套 deepseek 色阶由它派生。
-- **字体搭配**：默认 / 鸿蒙 / 米思 / 文楷 / 思源，同时切换界面字体与代码字体；选「自定义」可手改字体栈。
+- **强调色**：六枚预设色点 + 自定义取色器，整套 deepseek 色阶由它派生。
+
+| id | 名称 | 强调色 |
+| --- | --- | --- |
+| `ink-teal` | 黛青 | `#1e8f7e` |
+| `ink-blue` | 黛蓝 | `#3f63d8` |
+| `dusty-rose` | 藕荷 | `#c2788f` |
+| `apricot-gold` | 杏金 | `#c0863c` |
+| `mist-gray` | 雾灰 | `#64728e` |
+| `ink-violet` | 墨紫 | `#8268c4` |
+
+- **字体搭配**：同时切换界面字体与代码字体；选「自定义」可手改字体栈（未安装的字体自动回退到下一项）。
+
+| id | 名称 | 界面字体 | 代码字体 |
+| --- | --- | --- | --- |
+| `default` | 默认 | 跟随系统 / 主题 | 跟随系统 / 主题 |
+| `harmony` | 鸿蒙 | HarmonyOS Sans SC | HarmonyOS Sans Mono |
+| `misans` | 米思 | MiSans | JetBrains Mono |
+| `lxgw` | 文楷 | 霞鹜文楷 | LXGW WenKai Mono |
+| `source-han` | 思源 | 思源黑体 / Noto Sans SC | Fira Code |
+
 - **字号缩放**：0.9–1.1，步进 0.05（×1.00 = 原生大小）。
 
 #### 动效
@@ -169,11 +179,18 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 - **界面动效**：总开关；关闭后对话、侧栏、选中框、新建对话与设置面板都不再播放入场动效。
 - **动效风格**（三档，一键套用整套组合）：
 
-| id | 名称 | 组合 |
-| --- | --- | --- |
-| `standard` | 标准 | 对话 `fade-up`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
-| `soft` | 轻柔 | 对话 `fade`、侧栏 `fade`、选中框关、新建对话 `fade`、设置动效关 |
-| `vivid` | 灵动 | 对话 `rise-scale`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
+| id | 名称 | 对话 | 侧栏 | 选中框 | 新建对话 | 设置面板 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `standard` | 标准 | `fade-up` | `slide-left` | 开 | `reveal` | 开 |
+| `soft` | 轻柔 | `fade` | `fade` | 关 | `fade` | 关 |
+| `vivid` | 灵动 | `rise-scale` | `slide-left` | 开 | `reveal` | 开 |
+
+- **对话入场**：载入或切换对话时消息逐行错峰出现，每次切换都会重放。
+- **侧边栏**：会话树整树载入时逐项层叠出现，展开工作区时行项浮现。
+- **选中框**：切换对话时当前会话行描出常驻选中框。
+- **新建对话**：欢迎界面与输入区柔和入场。
+- **设置面板**：打开时从左下角向中间扩张、关闭反向收缩，切换标签时高亮与内容淡入。
+- 所有动效尊重系统「减弱动态效果」（`prefers-reduced-motion`），开启时自动降级为短暂淡入。
 
 #### 外观配置项
 
@@ -181,7 +198,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 | 键 | 类型 | 默认值 | 页面位置 | 含义 |
 | --- | --- | --- | --- | --- |
-| `preset` | string | `''` | 仅配置 | 预设 id；`''` = 不使用预设 |
+| `preset` | string | `''` | 仅配置 | 预设 id（只提供强调色）；`''` = 不使用预设 |
 | `accent` | string | `#4176e6` | 配色与字体 | 强调色，整套色阶由它派生 |
 | `fontFamily` | string | `''` | 配色与字体 | 界面字体栈；空 = 主题默认 |
 | `codeFontFamily` | string | `''` | 配色与字体 | 代码字体栈；空 = 主题默认 |
@@ -198,20 +215,15 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 | `liquidGlassSurfaceSidebar` | boolean | `false` | 液态玻璃 | 侧边栏 |
 | `liquidGlassSurfaceHeader` | boolean | `false` | 液态玻璃 | 顶栏 |
 | `motionEnabled` | boolean | `true` | 动效 | 界面动效总开关 |
-| `motionStyle` / `sidebarMotionStyle` / `newChatMotionStyle` / `sidebarMotionEnabled` / `selectionMotionEnabled` / `newChatMotionEnabled` / `settingsMotionEnabled` | — | 标准档 | 动效（由风格一键写入） | 三档风格的底层字段 |
+| `motionStyle` | enum | `fade-up` | 动效（由风格写入） | `fade-up` / `fade` / `rise-scale` / `slide-in` / `blur-in` / `scale-in` |
+| `sidebarMotionStyle` | enum | `slide-left` | 动效（由风格写入） | `slide-left` / `fade` / `expand` / `slide-down` |
+| `sidebarMotionEnabled` | boolean | `true` | 动效（由风格写入） | 侧栏动效 |
+| `selectionMotionEnabled` | boolean | `true` | 动效（由风格写入） | 选中框动效 |
+| `newChatMotionEnabled` | boolean | `true` | 动效（由风格写入） | 新建对话动效 |
+| `newChatMotionStyle` | enum | `reveal` | 动效（由风格写入） | `reveal` / `fade` / `bloom` / `zoom` |
+| `settingsMotionEnabled` | boolean | `true` | 动效（由风格写入） | 设置面板动效 |
 | `customCss` | string | `''` | 仅配置 | 原样追加的自定义 CSS（逃生舱） |
 | `customVars` | object | `{}` | 仅配置 | 额外写到 `<html>` 的 CSS 自定义属性（逃生舱） |
-
-内置预设（只提供强调色与名称）：
-
-| id | 名称 | 强调色 |
-| --- | --- | --- |
-| `ink-teal` | 黛青 | `#1e8f7e` |
-| `ink-blue` | 黛蓝 | `#3f63d8` |
-| `dusty-rose` | 藕荷 | `#c2788f` |
-| `apricot-gold` | 杏金 | `#c0863c` |
-| `mist-gray` | 雾灰 | `#64728e` |
-| `ink-violet` | 墨紫 | `#8268c4` |
 
 完整示例：
 
@@ -231,7 +243,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
       '--my-accent-soft': 'rgb(255 127 178 / 0.3)'
 ```
 
-其余设置键（快捷键、历史条、动效、插件市场等）见对应章节的表格。旧版外观键（`wallpaper`、`gradient`、`darkScrim`、`glass`、各 `*Opacity`、`autoAccent`、`darkAccent`、`wallpaperTone`、`cornerRadius`、`surfaceShadow`、`focusGlow`、`scrollbarAccent`、`vignette`、`switchStyle`、`thinkingOrbEnabled` 等）仍可留在配置里，但不再产生效果。
+旧版外观键（`wallpaper`、`wallpaperBlur`、`gradient`、`darkScrim`、`glass`、各 `*Opacity`、`autoAccent`、`darkAccent`、`wallpaperTone`、`cornerRadius`、`surfaceShadow`、`focusGlow`、`scrollbarAccent`、`vignette`、`myPresets`、`switchStyle`、`thinkingOrbEnabled` 等）仍可留在配置里，但不再产生效果；旧动效预设 id（`fluid` / `elegant` / `minimal`）同样不再识别。
 
 ---
 
@@ -239,7 +251,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 ![快捷键页：录制的动作、默认工作区与模型直达](assets/shortcuts.png)
 
-新增的设置页，提供可自定义的键位绑定。草稿先暂存，点 `保存` 才写入 `ui-custom` settings 并立即生效，**无需重启**；每行的「恢复默认」丢弃该行未保存的改动、回到当前已保存值，保存后空值会 unset（重新继承 loader 配置）。
+提供可自定义的键位绑定。草稿先暂存，点 `保存` 才写入 `ui-custom` settings 并立即生效，**无需重启**；每行的「恢复默认」丢弃该行未保存的改动、回到当前已保存值，保存后空值会 unset（重新继承 loader 配置）。
 
 | 动作 | 默认 | 作用 |
 | --- | --- | --- |
@@ -302,53 +314,9 @@ config:
 
 ---
 
-### 动效
-
-动效不再单独占一个设置页，已并入 **设置 → 外观** 的「动效」卡片：一个「界面动效」总开关 + 标准 / 轻柔 / 灵动三档风格。开关与风格存于 `ui-custom` settings 命名空间，修改实时生效。
-
-**三档风格**：
-
-| id | 名称 | 组合 |
-| --- | --- | --- |
-| `standard` | 标准 | 对话 `fade-up`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
-| `soft` | 轻柔 | 对话 `fade`、侧栏 `fade`、选中框关、新建对话 `fade`、设置动效关 |
-| `vivid` | 灵动 | 对话 `rise-scale`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
-
-底层覆盖五类动效：
-
-- **对话入场**：载入或切换对话时消息逐行错峰出现（标准 `fade-up` / 轻柔 `fade` / 灵动 `rise-scale`）。
-- **侧边栏**：会话树逐项层叠出现，展开工作区时行项浮现（标准与灵动 `slide-left`，轻柔 `fade`）。
-- **选中框**：切换对话时当前会话行描出常驻选中框（轻柔档关闭）。
-- **新建对话**：欢迎界面与输入区柔和入场（标准与灵动 `reveal`，轻柔 `fade`）。
-- **设置面板**：打开时从左下角向中间扩张、关闭反向收缩，切换标签时高亮与内容淡入（轻柔档关闭）。
-
-关闭「界面动效」总开关后，上述五类全部停止；所有动效都尊重系统「减弱动态效果」（`prefers-reduced-motion`），开启时自动降级为短暂淡入。旧版的逐项开关字段仍可读取，但只受 `motionEnabled` 总开关与三档风格控制；旧预设 id（`fluid` / `elegant` / `minimal`）不再识别。
-
----
-
-### 插件市场（设置 → 内置插件 → 插件市场）
-
-插件市场只列出**第三方** DSH 插件（DeepSeek 内置包已在 roster 中，不在此列出）。条目按以下顺序合并，同一个 id 以先出现者为准：
-
-1. 配置的 `marketplaceUrl`：原始 JSON 清单 URL，可多个（逗号或换行分隔）；
-2. 配置的 GitHub 仓库地址：自动探测 `main` / `master` 分支上的 `marketplace.json`；都没有时读取仓库元数据（名称、描述、`package.json`）生成条目；
-3. GitHub 自动发现：搜索带 `dsh-plugin` topic、且仓库名以 `dsh-` 开头的仓库，按星标排序后追加。
-
-`discoverGitHub` 默认 `false`，需要显式开启；`discoverSort` 可选 `stars`（默认）/ `date`；`discoverLimit` 默认 30（1–100，页面提供 10 / 20 / 30 / 50 四档）。市场页提供刷新、来源与总数、错误明细（逐个来源显示网络 / HTTP / 清单格式错误）。
-
-- 点「安装」会把 `- insert:` YAML 复制到剪贴板，粘贴到 `~/.dsh/profiles/web/cordis.patch.yml` 即生效（该文件被实时监听，无需重启）。
-- 已安装的包（通过插件 inventory 判断）显示「已安装」，安装按钮禁用。
-- 「更多」菜单可打开 GitHub 仓库或复制 npm 包名。
-
-> **本节没有截图**：编写时默认清单源没有返回有效清单，页面显示「清单加载失败」，因此没有沿用旧版市场截图。页面本身可正常打开；把 `marketplaceUrl` 指向自己的清单 / GitHub 仓库，或在可访问 GitHub 的网络下再验证即可。该失败状态也是可诊断的（错误列表会列出每个来源的失败原因）。
-
----
-
-### 通用设置新增项
+### 历史条与通用设置（设置 → 通用设置）
 
 ![通用设置：历史条位置 / 条数、Markdown 渲染](assets/general-settings.png)
-
-在「设置 → 通用设置」里新增：
 
 **历史条位置 / 历史记录条数**
 
@@ -362,20 +330,39 @@ config:
 - 会话很长时会向后分页加载，最多画约 120 条（再多的条会变成亚像素宽度、无法单独点击）；空会话不渲染。
 - **悬挂**：在消息操作行（复制 / 分支之间）可把某段对话悬挂到历史条上。被悬挂的回合忽略条数限制、始终显示，并带强调色边框；按会话存储在 `pinnedTurns`。历史条关闭时，悬挂按钮隐藏。
 
-**用户消息 Markdown 渲染**
+**用户消息 Markdown 渲染**（`renderUserMarkdown`，默认关闭）
 
-- 默认关闭；开启后你发送的消息（以及插话 / steering 消息）按 Markdown 渲染：标题、列表、代码块、`@子代理` / `@技能` 引用、图片等。
+- 开启后你发送的消息（以及插话 / steering 消息）按 Markdown 渲染：标题、列表、代码块、`@子代理` / `@技能` 引用、图片等。
 - 关闭时与原生纯文本外观一致。
 - 图片有 alt 与加载失败提示；不会影响助手消息的渲染。
 
 ---
 
+### 插件市场（设置 → 内置插件 → 插件市场）
+
+插件市场只列出**第三方** DSH 插件（DeepSeek 内置包已在 roster 中，不在此列出）。条目按以下顺序合并，同一个 id 以先出现者为准：
+
+1. 配置的 `marketplaceUrl`：原始 JSON 清单 URL，可多个（逗号或换行分隔）；留空使用默认清单源；
+2. 配置的 GitHub 仓库地址：自动探测 `main` / `master` 分支上的 `marketplace.json`；都没有时读取仓库元数据（名称、描述、`package.json`）生成条目；
+3. GitHub 自动发现：搜索带 `dsh-plugin` topic、且仓库名以 `dsh-` 开头的仓库，按星标排序后追加。
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `marketplaceUrl` | 默认清单源 | 清单 URL 与 / 或 GitHub 仓库地址，逗号或换行分隔 |
+| `discoverGitHub` | `false` | 是否开启 GitHub 自动发现 |
+| `discoverSort` | `stars` | 发现结果排序：`stars`（星标）/ `date`（发布日期） |
+| `discoverLimit` | `30` | 发现条目上限（1–100，页面提供 10 / 20 / 30 / 50 四档） |
+
+市场页提供刷新、来源与总数、错误明细（逐个来源显示网络 / HTTP / 清单格式错误）。点「安装」会把 `- insert:` YAML 复制到剪贴板，粘贴到 `~/.dsh/profiles/web/cordis.patch.yml` 即生效（该文件被实时监听，无需重启）。已安装的包（通过插件 inventory 判断）显示「已安装」，安装按钮禁用；「更多」菜单可打开 GitHub 仓库或复制 npm 包名。
+
+---
+
 ### 兼容性与注意事项
 
-- **DSH 0.2.2 宿主**：0.2.x 不再暴露 `settingsScope` 服务，插件自带 `settings-scope.ts`，通过 `remote.settings` 读写，并实现批量写入、unset、乐观更新与失败回滚。
-- **DSH 0.1.2+ 客户端 bundle 兼容**：客户端 bundle 不再 `require('@deepseek-ai/dsh-client-runtime/client')`；插件内置等价的 snapshot store（`snapshot-store.ts`），行为不变。
+- **DSH 0.2.2+ 宿主**：0.2.x 不再暴露 `settingsScope` 服务，插件自带 `settings-scope.ts`，通过 `remote.settings` 读写，并实现批量写入、unset、乐观更新与失败回滚。
+- **DSH 0.1.2+ 客户端 bundle 兼容**：客户端 bundle 不 `require('@deepseek-ai/dsh-client-runtime/client')`；插件内置等价的 snapshot store（`snapshot-store.ts`），行为不变。
 - profile 的 `cordis.patch.yml` 改动需要重启 `dsh web` 才生效；插件自己的设置页修改**实时生效**、无需重启。
-- 主题覆盖整体由 `html[data-dsu-active='1']` 门控；配置完全中性时门控会被移除，界面与原生逐字节一致。
+- 主题覆盖整体由 `html[data-dsu-active='1']` 门控；配置完全中性时门控会被移除，界面与原生一致。
 - 全局 UI 层（`global-ui.module.css`）只改表面属性（圆角、背景、inset 描边、阴影、过渡），不改高度 / 内边距，避免布局跳动；宿主类名用属性子串选择器（CSS Modules 会哈希裸类名）。
 - 液态玻璃表面不要再加 `box-shadow`，会被材质规则覆盖；需要投影时调「投影」参数。
 - 液态玻璃表面渲染走 CSS + SVG 位移透镜，不依赖 WebGL；WebGL 只用于玻璃控件（开关 / 滑杆 / 选择器 / 复选框）的绘制，不可用时控件回退为 CSS 外观。
@@ -406,8 +393,10 @@ pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏
 - 浏览器半区先解析 `preset`（`presets.ts`），按 `DEFAULTS ← 预设 ← 配置` 合并并对每个字段做钳制（`config.ts`），再把 `--dsu-*` 自定义属性写到 `<html>`（`apply.ts`）。runner 会把 roster 行的 `config` 作为 `apply(ctx, config)` 的第二个参数传入。
 - 样式表 `custom.module.css` 消费这些变量，用比主题表更高优先级的选择器在 `body` / `body[data-ds-dark-theme]` 上重新声明主题 token，插件总是赢得级联，且不修改任何插件或 shell 源码。
 - 液态玻璃只有一条渲染路径：`liquid-glass.ts` 写 `--dsu-lg-*` 变量，并生成基于圆角矩形 SDF 的位移图交给 `feDisplacementMap` 做边缘折射；`custom.module.css` 在 `html[data-dsu-lg='1']` 下为各表面启用 `backdrop-filter` 模糊 / 饱和、镜面高光与深度阴影。通透度同时派生 `--dsu-lg-fill` 与 `--dsu-surface-alpha`。
+- `host-material.ts` 识别宿主 `blur(40px) saturate(150%)` 菜单材质表面并标记为菜单层；`overlay-skin.ts` 自动采纳第三方浮层并按弹窗处理；按压光斑、GlassSwap 换字、浮层入场 rise 都在同一材质层内完成。
 - 玻璃控件（`controls/glass/`）与全局 UI 层（`global-ui.module.css`）共同把参考站的玻璃语汇推广到整个壳层：开关、滑杆、输入框 / 搜索、下拉 / 选择器、按钮、卡片、徽标、分段控件、多选复选框与轻提示；控件尺寸统一适配 DSH 的 32px 标准高度。控件自身的透镜绘制使用 `liquid-glass/upstream/` 的 WebGL2 引擎（不可用时回退 CSS）。
 - 设置作用域（`settings-scope.ts`）基于 `remote.settings` 做乐观写入：带 revision 校验、失败回滚、批量写入与 unset；旧版字段在进入显式层前被过滤。外观页的滑杆用 `useDebouncedWrites` 先改本地 draft 与 CSS 变量，240ms 防抖后写入 settings，失败时回滚并提示。
+- DOM 增强器（清空按钮、发送键状态、复选框 / 选择器玻璃皮肤）共用 `poll.ts` 的 160ms 单轮询器，页面隐藏时暂停。
 - 快捷键在 document 捕获阶段统一分发：标准动作先匹配，再匹配一对一模型快捷键；不带 `Mod` 的组合键在可编辑元素聚焦时跳过。输入框的发送 / 换行手势由 `composer.ts` 在 Enter 上重映射。
 - 功能注册等待 settings 作用域的第一个快照（loader 配置异步到达），然后按 `features` 白名单注册各功能的字典、设置页、设置行与 DOM 效果。
 
@@ -421,22 +410,27 @@ dsh-client-ui-custom/
 │   └── client/
 │       ├── index.ts              # 浏览器入口：按 features 注册
 │       ├── config.ts             # CustomThemeConfig、DEFAULTS、normalizeConfig
-│       ├── presets.ts            # 六套主题预设
+│       ├── presets.ts            # 六套强调色预设
 │       ├── font-presets.ts       # 五套字体搭配
 │       ├── apply.ts              # config → DOM（--dsu-*、customCss、customVars）
 │       ├── custom.module.css     # 主题 token 覆盖
 │       ├── global-ui.module.css  # 壳层全局玻璃重绘
 │       ├── appearance/           # 外观页（液态玻璃 / 配色与字体 / 动效）与防抖写入
-│       ├── liquid-glass/         # 液态玻璃材质（CSS + SVG 位移透镜）与控件引擎
+│       ├── liquid-glass/         # 液态玻璃材质（CSS + SVG 位移透镜）、宿主菜单接管、浮层 skin
+│       │   └── upstream/         # 玻璃控件用 WebGL2 引擎与光学参数
 │       ├── controls/glass/       # 玻璃控件套件
+│       ├── glass-checkbox/       # 原生 checkbox 玻璃皮肤
+│       ├── glass-select/         # 原生 select 玻璃皮肤
 │       ├── settings/             # 快捷键页与设置行
 │       ├── usage/                # 用量页与浮层
 │       ├── history/              # 历史条与通用设置行
 │       ├── pin/                  # 悬挂动作
 │       ├── markdown/             # 用户消息 Markdown
 │       ├── marketplace/          # 插件市场
-│       └── motion/               # 动效引擎
-├── tests/                        # 280 项 vitest 测试
+│       ├── motion/               # 动效引擎
+│       ├── poll.ts               # 共享 DOM 轮询器
+│       └── …                     # composer / send-action / shortcuts / actions / settings-scope / snapshot-store
+├── tests/                        # 280 项 vitest 测试（26 个文件）
 ├── assets/                       # README 截图
 ├── scripts/build.mjs             # tsc + tsdown 构建驱动
 └── tsdown.config.ts              # 自包含打包配置
@@ -457,7 +451,7 @@ MIT。视觉语言与部分算法参考以下 MIT 项目，上游文件保留其
 
 ### Overview
 
-Dsh-LiquidGlass-ui is a pure front-end appearance and productivity plugin for the DSH web client: a liquid-glass material (the only material, with adjustable translucency) and a matching glass control kit, accent color / fonts / motion, customizable keyboard shortcuts, usage statistics, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
+A pure front-end appearance and productivity plugin for the DSH web client: one liquid-glass material with adjustable translucency, accent color / fonts / motion that apply live, plus a matching glass control kit, customizable keyboard shortcuts, usage statistics, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
 
 The plugin is composed of seven **independent** feature modules: `appearance`, `shortcuts`, `usage`, `history`, `markdown`, `marketplace`, and `motion`. Use the `features` whitelist in the plugin config to choose which to install:
 
@@ -470,56 +464,40 @@ The plugin is composed of seven **independent** feature modules: `appearance`, `
 
 When `features` is absent or empty, all seven features are enabled. An unlisted feature registers no settings page, rows, or DOM effects.
 
-**Default state** (with no configuration):
+**Default state** (with no configuration, the UI stays stock):
 
 | Module | Default |
 | --- | --- |
-| Appearance | Neutral: no accent or font override; liquid glass off; the UI stays stock |
+| Appearance | Neutral: stock accent and fonts, liquid glass off |
 | Shortcuts | Send `Enter`, newline `Shift+Enter`; every other action unbound |
 | Usage | Settings page available; the overlay shortcut is unbound |
 | History | Off (`historyPosition: 'off'`) |
-| Markdown | Off (user messages keep the stock plain-text look) |
-| Marketplace | Settings page available; needs a reachable catalog source or GitHub |
+| Markdown | Off (`renderUserMarkdown: false`) |
+| Marketplace | Settings page available; default catalog source, GitHub discovery off |
 | Motion | On (standard: conversation / sidebar / selection / new conversation / settings) |
 
-### v1.43.0 release notes
+### Release notes
 
-- **Appearance rebuilt as three cards**: Liquid glass, Color & typography, and Motion. Live preview, the one-click preset gallery, the background / surfaces / refinement blocks, the draft-preview model and fullscreen F2 preview are removed; every change applies live and saves automatically.
-- **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL branch, material presets and 13 knobs are gone. What remains is Translucency plus Advanced (blur / refraction / radius / shadow) and five surfaces; translucency drives both the glass fill and the surface opacity.
-- **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; the thinking orb, its nine-state showcase, per-kind toggles and switch styles are removed.
+#### v1.43.0
+
+- **Appearance rebuilt as three cards**: Liquid glass, Color & typography, and Motion. Live preview, the one-click preset gallery, the background / surfaces / refinement blocks, the draft-preview / Save model, fullscreen F2 preview and the thinking orb are removed; every change applies live and saves automatically (sliders debounce 240ms and roll back with a notice when a write is rejected).
+- **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL surface branch, material presets and 13 knobs are gone. What remains is Translucency plus Advanced (blur / refraction / radius / shadow) and five surfaces. Translucency drives both the glass fill and the surface opacity.
+- **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; per-kind toggles, switch styles and the thinking-orb showcase are removed.
+- **v1.42.x material and performance fixes kept**: DSH 0.3 host menu-material unification, press glow, GlassSwap letter-by-letter blur swap, one-shot rise for adopted overlays, the shared DOM poll ticker, the displacement-map LRU cache and the appearance-slider preview fast path; "Reset appearance" uses a two-step click confirm.
 - **Legacy config**: old appearance / material / motion keys still load but have no effect.
 
-- **v1.42.x material and performance fixes kept**: DSH 0.3 host menu-material unification (`MenuSurface` inner `.material` hidden, host `blur(40px) saturate(150%)` surfaces adopted), press glow, GlassSwap letter-by-letter blur swap, one-shot rise for adopted overlays, the shared DOM poll ticker and the displacement-map LRU cache; "Reset appearance" uses a two-step click confirm (the hold-to-confirm button was removed along with the preset gallery).
+#### v1.42.1
 
-### v1.42.1 release notes
+- **DSH 0.3 material unification**: `MenuSurface` popovers (account menu, model / command / dropdown menus) take the plugin's menu-tier glass while their Host inner `.material` layer is hidden — fixing the solid gray slab inside the plugin rim and the double glass applied to a search menu's inner `role=menu`. Other surfaces still painting the Host recipe (`--dsw-specific-menu` + `blur(40px) saturate(150%)`: todo / queue / goal / worktree dock cards, timeline dock, cordis panel, schedule catalog, HoverCard previews and third-party panels) are discovered and unified to the same menu-tier glass.
 
-- **DSH 0.3 material unification**: `MenuSurface` popovers (account menu, model/command/dropdown menus) now take the plugin's menu-tier glass while their Host inner `.material` layer is hidden — fixing the solid gray slab inside the plugin rim and the double glass applied to a search menu's inner `role=menu`. Other surfaces still painting the Host recipe (`--dsw-specific-menu` + `blur(40px) saturate(150%)`: todo/queue/goal/worktree dock cards, timeline dock, cordis panel, schedule catalog, HoverCard previews and third-party panels) are discovered and unified to the same menu-tier glass.
+#### v1.42.0
 
-### v1.42.0 release notes
+- **Performance**: dragging a material slider takes a fast path (only changed CSS variables are written); overlay and lens sweeps coalesce per frame; displacement maps are LRU-cached; `applyConfig` skips unchanged writes; the five DOM enhancers share one poll ticker (paused while hidden).
+- **Signature motion**: press glow (a soft light blooms at the press point of controls inside dialogs, menus and the composer; menu choices take the lighter selection light), GlassSwap letter-by-letter blur swap (glass select trigger, send-key state labels), and one-shot rise for adopted overlay panels.
 
-- **Performance**: dragging a material slider takes a fast path — each tick writes only the changed CSS variables instead of re-sweeping third-party overlays; overlay and lens sweeps coalesce per frame, displacement maps are LRU-cached; saving appearance is one batched scope write; preset matching is precomputed, the live preview thumbnail is memoized with containment, `applyConfig` skips unchanged writes and caches wallpaper accent extraction; the five DOM enhancers share one poll ticker (paused while hidden); the upstream WebGL engine is refreshed to v4.0.3.
-- **Signature motion**: press glow (a soft light blooms at the press point of controls inside dialogs, menus and the composer; menu choices take the lighter selection light), GlassSwap letter-by-letter blur swap (glass select trigger, send-key state labels), one-shot rise entrance for adopted overlay panels, and hold-to-confirm (Reset and the preset remove action require a ~0.6 s hold; releasing early cancels; keyboard hold supported).
+#### v1.41.3
 
-### v1.41.3 release notes
-
-- The GlassCheckbox skin no longer applies to Markdown task lists inside the conversation transcript (`[data-chat-flow]` / `[data-chat-anchor-key]` checkboxes keep the host's native rendering); GlassCheckbox stays unchanged in settings, usage pages, dialogs and other surfaces.
-
-### v1.41.2 release notes
-
-- **Nine-state thinking-orb preview**: Settings → Motion now shows the full showcase under "Thinking orb" — a large phase pill above a 3×3 grid of all nine states (Waiting / Listening / Thinking / Planning / Searching / Connecting / Working / Solving / Writing); click any state to preview the particle morph live.
-- Completed the live phase mapping: generic tool calls show "Connecting…" and streaming reasoning shows "Solving…"; compatible with DSH 0.3.0-rc.5.
-
-### v1.41.1 release notes
-
-- Fixed the intermittent "A value was not written to the settings" banner on liquid-glass knobs: settings writes are serialized and retry Host revision conflicts by re-reading the revision; one rejected write no longer disables later writes, and the banner clears after the next accepted write.
-
-### v1.41.0 release notes
-
-- **Native control glass skins**: stock settings `checkbox` / `select` controls are overlaid with GlassCheckbox / GlassSelect while keeping native focus, keyboard, form semantics and value write-back.
-- **Thinking orbs**: running turns show a 22px particle glass orb with a phase capsule (thinking / searching / working, …), toggleable in Settings → Motion.
-- **Composer glass actions**: a clear button (Lexical clear) and a send-button state machine (sending / sent / failed-retry).
-- **Automatic overlay glass**: third-party `role=dialog` / `aria-modal` / native `<dialog>` overlays are detected, full-viewport masks resolve to their inner card, and opaque inner plates are flattened — fixing the "flat dark panel inside a glass ring" look on the fee dialog and others. Menus and dialogs get a wider frost, face wash and dark-mode lift so they no longer read as solid gray slabs.
-- Fixed the embedded plugin-market sticky header / category bar letting cards show through; package and repository renamed to `@linrx-223/dsh-LiquidGlass-ui`.
+- The GlassCheckbox skin no longer applies to Markdown task lists inside the conversation transcript; GlassCheckbox stays unchanged in settings, usage pages, dialogs and other surfaces.
 
 ### Feature modules
 
@@ -531,7 +509,7 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | `history` | Settings → General; conversation edge | Floating history strip position / count, click-to-jump, pinned turns |
 | `markdown` | Settings → General; user messages | Markdown rendering for user and steering messages |
 | `marketplace` | Settings → Plugins → Marketplace | Third-party catalog, GitHub discovery, one-click install YAML |
-| `motion` | Settings → Appearance · Motion card | Conversation / sidebar / selection / new-conversation / settings motion, master switch + Standard / Soft / Vivid |
+| `motion` | Settings → Appearance · Motion card | Conversation / sidebar / selection / new-conversation / settings motion, master switch + three styles |
 
 ### Install
 
@@ -566,21 +544,27 @@ The page has just three cards; every change applies live and saves automatically
 2. **Color & typography** — accent color, font pairing, font scale;
 3. **Motion** — interface-motion master switch and Standard / Soft / Vivid styles.
 
-The footer “Reset appearance” asks for a second click and unsets the accent, fonts, font scale and every liquid-glass field (liquid glass returns to off).
+The footer "Reset appearance" asks for a second click (valid for 3 seconds) and unsets the accent, fonts, font scale and every liquid-glass field (liquid glass returns to off); motion keeps its own switch.
 
 #### Liquid glass
 
 Liquid glass is the only glass material in the plugin, rendered through one CSS / SVG path: `backdrop-filter` blur and saturation + an SVG displacement lens built from a rounded-rect SDF (dialogs, composer, sidebar, header) + a 1px specular rim + a bottom depth shadow. The background stays the stock dark one; the material never paints a wallpaper.
 
 - **Enable liquid glass**: master switch, off by default; turning it off restores the stock look.
-- **Translucency** (0–100): the only opacity slider. It derives both the glass fill (0.05–0.10) and each surface's opacity (100% → 10%); higher values let more of the content behind the glass show through.
+- **Translucency** (`liquidGlassBase`, 0–100): the only opacity slider. It derives both the glass fill and each surface's opacity:
+
+| Translucency | Glass fill | Surface opacity |
+| --- | --- | --- |
+| 0 (more solid) | 0.10 | 100% |
+| 50 | 0.075 | 55% |
+| 100 (more clear) | 0.05 | 10% |
+
 - **Advanced** (collapsed by default):
 
 | Key | Range | Default | Meaning |
 | --- | --- | --- | --- |
-| `liquidGlassBase` | 0–100 | 0 | Translucency (see above) |
 | `liquidGlassBlur` | 0–30 | 2 | Backdrop blur radius |
-| `liquidGlassRefractionAmount` | 0–40 | 24 | Edge refraction strength (the refraction band is half of it) |
+| `liquidGlassRefractionAmount` | 0–40 | 24 | Edge refraction strength (the refraction band is half of it; 0 disables the lens) |
 | `liquidGlassRadius` | 8–32 | 24 | Corner radius of dialogs / menus / composer / sidebar |
 | `liquidGlassShadow` | 0–100 | 60 | Shadow strength under glass surfaces |
 
@@ -588,20 +572,43 @@ Liquid glass is the only glass material in the plugin, rendered through one CSS 
 
 | Key | Default | Surface |
 | --- | --- | --- |
-| `liquidGlassSurfaceDialog` | On | Dialogs (`[role=dialog]`) |
-| `liquidGlassSurfaceMenu` | On | Menus (`[role=menu]`) |
+| `liquidGlassSurfaceDialog` | On | Dialogs (`[role=dialog]` and adopted third-party overlays) |
+| `liquidGlassSurfaceMenu` | On | Menus (`[role=menu]` and DSH 0.3 host menu-material surfaces) |
 | `liquidGlassSurfaceComposer` | On | Composer (the conversation input card) |
 | `liquidGlassSurfaceSidebar` | Off | Sidebar |
 | `liquidGlassSurfaceHeader` | Off | Header |
 
-- Menus and code blocks skip the edge lens: menus are small and sit directly over page rows, so the lens would fold a bright accent slider behind them into a blue band; menus keep their own fill floor so labels stay readable. Code blocks no longer offer a glass surface.
-- The sidebar material paints on a `::before` layer rather than the element: a `backdrop-filter` on the element would become the containing block for its `position: fixed` descendants and push the collapse button into the brand row.
-- Legacy glass levels, the WebGL branch, material presets and the remaining knobs (`glass`, `wallpaperBlur`, `liquidGlassFill`, `liquidGlassSaturate`, `liquidGlassBrightness`, `liquidGlassRefractionHeight`, `liquidGlassDispersion`, `liquidGlassRim`, `liquidGlassSheen`, `liquidGlassSheenSpeed`, `liquidGlassDepth`, `liquidGlassSurfaceCode`, …) have no effect any more; old configs still load and are ignored.
+Notes:
+
+- **Menus and host-material surfaces** skip the edge lens and keep a 58% fill floor, so a bright accent slider behind them cannot fold into a blue band and labels stay readable; the inner `.material` layer of a DSH 0.3 `MenuSurface` is hidden, and other host `blur(40px) saturate(150%)` surfaces join the menu tier automatically.
+- **The sidebar** material paints on a `::before` layer rather than the element: a `backdrop-filter` on the element would become the containing block for its `position: fixed` descendants and push the collapse button into the brand row.
+- **Third-party dialogs**: `role=dialog` / `aria-modal` / native `<dialog>` overlays are detected, treated as the dialog surface, and opaque inner plates are flattened; a freshly adopted panel plays a one-shot rise.
+- **Interaction feedback**: buttons inside dialogs / menus / the composer bloom a soft press glow; the glass select trigger and send-key labels swap letter by letter with a blur.
+- Legacy glass levels, the WebGL surface branch, material presets and the remaining knobs (`glass`, `wallpaperBlur`, `liquidGlassFill`, `liquidGlassSaturate`, `liquidGlassBrightness`, `liquidGlassRefractionHeight`, `liquidGlassDispersion`, `liquidGlassRim`, `liquidGlassSheen`, `liquidGlassSheenSpeed`, `liquidGlassDepth`, `liquidGlassSurfaceCode`, …) have no effect any more; old configs still load and are ignored.
 
 #### Color & typography
 
-- **Accent color**: six preset swatches (Teal / Ink blue / Dusty rose / Apricot gold / Mist gray / Ink violet) + a custom picker; the whole deepseek ramp is derived from it.
-- **Font pairing**: Default / HarmonyOS / MiSans / LXGW WenKai / Source Han, switching the UI and code stacks together; pick “Custom” to edit the stacks by hand.
+- **Accent color**: six preset swatches + a custom picker; the whole deepseek ramp is derived from it.
+
+| id | Name | Accent |
+| --- | --- | --- |
+| `ink-teal` | Teal | `#1e8f7e` |
+| `ink-blue` | Ink blue | `#3f63d8` |
+| `dusty-rose` | Dusty rose | `#c2788f` |
+| `apricot-gold` | Apricot gold | `#c0863c` |
+| `mist-gray` | Mist gray | `#64728e` |
+| `ink-violet` | Ink violet | `#8268c4` |
+
+- **Font pairing**: switches the UI and code stacks together; pick "Custom" to edit the stacks by hand (missing faces fall back to the next entry).
+
+| id | Name | UI font | Code font |
+| --- | --- | --- | --- |
+| `default` | Default | system / theme | system / theme |
+| `harmony` | HarmonyOS | HarmonyOS Sans SC | HarmonyOS Sans Mono |
+| `misans` | MiSans | MiSans | JetBrains Mono |
+| `lxgw` | LXGW WenKai | LXGW WenKai | LXGW WenKai Mono |
+| `source-han` | Source Han | Source Han Sans / Noto Sans SC | Fira Code |
+
 - **Font scale**: 0.9–1.1 in 0.05 steps (×1.00 = stock size).
 
 #### Motion
@@ -609,11 +616,18 @@ Liquid glass is the only glass material in the plugin, rendered through one CSS 
 - **Interface motion**: master switch; when off, conversations, the sidebar, the selection box, new conversations and the settings panel stop playing entrance motion.
 - **Motion style** (three presets applying the whole combination):
 
-| id | Name | Combination |
-| --- | --- | --- |
-| `standard` | Standard | Conversation `fade-up`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
-| `soft` | Soft | Conversation `fade`, sidebar `fade`, selection off, new conversation `fade`, settings motion off |
-| `vivid` | Vivid | Conversation `rise-scale`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
+| id | Name | Conversation | Sidebar | Selection | New conversation | Settings |
+| --- | --- | --- | --- | --- | --- | --- |
+| `standard` | Standard | `fade-up` | `slide-left` | on | `reveal` | on |
+| `soft` | Soft | `fade` | `fade` | off | `fade` | off |
+| `vivid` | Vivid | `rise-scale` | `slide-left` | on | `reveal` | on |
+
+- **Conversation entrance**: messages cascade in row by row when a conversation loads or switches; it replays on every switch.
+- **Sidebar**: the session tree cascades in on a wholesale load, and workspace rows appear when their group expands.
+- **Selection box**: switching conversations traces a persistent selection box on the active row.
+- **New conversation**: the welcome screen and composer arrive softly.
+- **Settings panel**: expands from the lower-left and contracts on close; nav highlight and page content fade in on switch.
+- All motion respects the system "reduce motion" preference (`prefers-reduced-motion`), degrading to a short cross-fade when enabled.
 
 #### Appearance config keys
 
@@ -621,7 +635,7 @@ Every field is optional; explicit values win over the preset (merge order `DEFAU
 
 | Key | Type | Default | Page | Meaning |
 | --- | --- | --- | --- | --- |
-| `preset` | string | `''` | config only | Preset id; `''` = no preset |
+| `preset` | string | `''` | config only | Preset id (accent only); `''` = no preset |
 | `accent` | string | `#4176e6` | Color & typography | Accent color; the whole ramp is derived from it |
 | `fontFamily` | string | `''` | Color & typography | UI font stack; empty = theme default |
 | `codeFontFamily` | string | `''` | Color & typography | Code font stack; empty = theme default |
@@ -638,20 +652,15 @@ Every field is optional; explicit values win over the preset (merge order `DEFAU
 | `liquidGlassSurfaceSidebar` | boolean | `false` | Liquid glass | Sidebar |
 | `liquidGlassSurfaceHeader` | boolean | `false` | Liquid glass | Header |
 | `motionEnabled` | boolean | `true` | Motion | Interface-motion master switch |
-| `motionStyle` / `sidebarMotionStyle` / `newChatMotionStyle` / `sidebarMotionEnabled` / `selectionMotionEnabled` / `newChatMotionEnabled` / `settingsMotionEnabled` | — | Standard preset | Motion (written by a style) | Underlying fields of the three styles |
+| `motionStyle` | enum | `fade-up` | Motion (written by a style) | `fade-up` / `fade` / `rise-scale` / `slide-in` / `blur-in` / `scale-in` |
+| `sidebarMotionStyle` | enum | `slide-left` | Motion (written by a style) | `slide-left` / `fade` / `expand` / `slide-down` |
+| `sidebarMotionEnabled` | boolean | `true` | Motion (written by a style) | Sidebar motion |
+| `selectionMotionEnabled` | boolean | `true` | Motion (written by a style) | Selection box |
+| `newChatMotionEnabled` | boolean | `true` | Motion (written by a style) | New-conversation motion |
+| `newChatMotionStyle` | enum | `reveal` | Motion (written by a style) | `reveal` / `fade` / `bloom` / `zoom` |
+| `settingsMotionEnabled` | boolean | `true` | Motion (written by a style) | Settings panel |
 | `customCss` | string | `''` | config only | Raw custom CSS appended verbatim (escape hatch) |
 | `customVars` | object | `{}` | config only | Extra CSS custom properties on `<html>` (escape hatch) |
-
-Built-in presets (accent color and name only):
-
-| id | Name | Accent |
-| --- | --- | --- |
-| `ink-teal` | Teal | `#1e8f7e` |
-| `ink-blue` | Ink blue | `#3f63d8` |
-| `dusty-rose` | Dusty rose | `#c2788f` |
-| `apricot-gold` | Apricot gold | `#c0863c` |
-| `mist-gray` | Mist gray | `#64728e` |
-| `ink-violet` | Ink violet | `#8268c4` |
 
 Full example:
 
@@ -671,7 +680,7 @@ Full example:
       '--my-accent-soft': 'rgb(255 127 178 / 0.3)'
 ```
 
-The remaining keys (shortcuts, history, motion, marketplace, …) are listed in their sections below. Legacy appearance keys (`wallpaper`, `gradient`, `darkScrim`, `glass`, the `*Opacity` family, `autoAccent`, `darkAccent`, `wallpaperTone`, `cornerRadius`, `surfaceShadow`, `focusGlow`, `scrollbarAccent`, `vignette`, `switchStyle`, `thinkingOrbEnabled`, …) may stay in the config but no longer have any effect.
+Legacy appearance keys (`wallpaper`, `wallpaperBlur`, `gradient`, `darkScrim`, `glass`, the `*Opacity` family, `autoAccent`, `darkAccent`, `wallpaperTone`, `cornerRadius`, `surfaceShadow`, `focusGlow`, `scrollbarAccent`, `vignette`, `myPresets`, `switchStyle`, `thinkingOrbEnabled`, …) may stay in the config but no longer have any effect; old motion preset ids (`fluid` / `elegant` / `minimal`) are no longer recognized.
 
 ---
 
@@ -679,7 +688,7 @@ The remaining keys (shortcuts, history, motion, marketplace, …) are listed in 
 
 ![Shortcuts page: recorded actions, default workspace, and direct model jumps](assets/shortcuts.png)
 
-A settings page for customizable keybindings. Edits are staged; `Save` writes them to the `ui-custom` settings namespace and applies them immediately, **no restart**. Each row's “Reset” discards that row's unsaved edit and returns to the currently saved value; saving an empty value unsets it (re-inheriting the loader config).
+A settings page for customizable keybindings. Edits are staged; `Save` writes them to the `ui-custom` settings namespace and applies them immediately, **no restart**. Each row's "Reset" discards that row's unsaved edit and returns to the currently saved value; saving an empty value unsets it (re-inheriting the loader config).
 
 | Action | Default | What it does |
 | --- | --- | --- |
@@ -742,27 +751,27 @@ The panel can also be popped up from any screen with a shortcut (unbound by defa
 
 ---
 
-### Motion
+### History strip & General settings (Settings → General)
 
-Motion no longer has its own settings page; it lives in the **Motion** card on Settings → Appearance: one interface-motion master switch plus Standard / Soft / Vivid styles. The switch and style live in the `ui-custom` settings namespace and apply immediately.
+![General settings: history position / count and Markdown rendering](assets/general-settings.png)
 
-**Three styles**:
+**History bar position / count**
 
-| id | Name | Combination |
-| --- | --- | --- |
-| `standard` | Standard | Conversation `fade-up`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
-| `soft` | Soft | Conversation `fade`, sidebar `fade`, selection off, new conversation `fade`, settings motion off |
-| `vivid` | Vivid | Conversation `rise-scale`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
+| Key | Options | Default | Meaning |
+| --- | --- | --- | --- |
+| `historyPosition` | `left` / `right` / `off` | `off` | Side of the floating history bar; `off` hides it |
+| `historyLimit` | 5 / 10 / 20 / All | 10 | How many recent turns to show; "All" = 0 |
 
-They drive five kinds of motion:
+- The history bar is a **wave strip** floating on the conversation edge: hovering stretches the hovered bar and tapers its neighbors into a peak; a tooltip shows the turn's question summary and relative time; clicking smooth-scrolls to that message; the current reading position carries a subtle accent tint.
+- The left strip follows the rendered sidebar width (re-anchoring after drag / collapse); the right strip anchors to the conversation's right edge.
+- Long conversations page backwards; at most ~120 bars are drawn (beyond that they become sub-pixel and not individually clickable). Empty sessions render nothing.
+- **Pin**: from the message action row (between copy and branch) you can pin a turn onto the strip. Pinned turns ignore the count limit, always show, and carry an accent border; pins are stored per session in `pinnedTurns`. The pin button hides while the strip is off.
 
-- **Conversation entrance**: messages cascade in row by row when a conversation loads or switches (standard `fade-up` / soft `fade` / vivid `rise-scale`).
-- **Sidebar**: the session tree cascades in and workspace rows appear on expand (standard and vivid `slide-left`, soft `fade`).
-- **Selection box**: switching conversations traces a persistent selection box on the active row (off in Soft).
-- **New conversation**: the welcome screen and composer arrive softly (standard and vivid `reveal`, soft `fade`).
-- **Settings panel**: expands from the lower-left and contracts on close; nav highlight and page content fade in (off in Soft).
+**User-message Markdown rendering** (`renderUserMarkdown`, off by default)
 
-Turning off the interface-motion master switch stops all five. All motion respects the system “reduce motion” preference (`prefers-reduced-motion`), degrading to a short cross-fade when enabled. Legacy per-kind toggle fields still load, but only the `motionEnabled` master switch and the three styles control motion; old preset ids (`fluid` / `elegant` / `minimal`) are no longer recognized.
+- When enabled, your messages (and steering messages) render as Markdown: headings, lists, code blocks, `@subagent` / `@skill` references, images, etc.
+- When off, they keep the stock plain-text look.
+- Images carry alt text and a load-failure message; assistant messages are unaffected.
 
 ---
 
@@ -770,57 +779,32 @@ Turning off the interface-motion master switch stops all five. All motion respec
 
 The marketplace lists **third-party** DSH plugins only (DeepSeek built-ins already ship in the roster). Entries are merged in this order, first occurrence of an id wins:
 
-1. Configured `marketplaceUrl`: raw JSON manifest URL(s), comma / newline separated;
+1. Configured `marketplaceUrl`: raw JSON manifest URL(s), comma / newline separated; empty uses the default catalog source;
 2. Configured GitHub repo URLs: each repo is probed for `marketplace.json` on `main` / `master`; when neither exists, its metadata (name, description, `package.json`) is used;
 3. GitHub auto-discovery: repos tagged `dsh-plugin` with a `dsh-` name prefix, sorted by stars, appended after the configured sources.
 
-`discoverGitHub` defaults to `false` and must be enabled explicitly; `discoverSort` is `stars` (default) or `date`; `discoverLimit` defaults to 30 (1–100; the UI offers 10 / 20 / 30 / 50). The tab provides refresh, source and total counts, and per-source error details (network / HTTP / invalid manifest).
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `marketplaceUrl` | default catalog source | Manifest URL(s) and / or GitHub repo URLs, comma / newline separated |
+| `discoverGitHub` | `false` | Enable GitHub auto-discovery |
+| `discoverSort` | `stars` | Discovery sort: `stars` / `date` |
+| `discoverLimit` | `30` | Discovery limit (1–100; the UI offers 10 / 20 / 30 / 50) |
 
-- **Install** copies the `- insert:` YAML to the clipboard; paste it into `~/.dsh/profiles/web/cordis.patch.yml` and it applies live (the file is watched; no restart).
-- Packages already installed (via the plugin inventory) show “Installed” and the install button is disabled.
-- The “More” menu opens the GitHub repo or copies the npm package name.
-
-> **No screenshot in this section**: while writing, the default catalog source did not return a valid catalog and the page showed “Catalog failed to load”, so no old marketplace screenshot was reused. The page itself opens fine; point `marketplaceUrl` at your own manifest / GitHub repo, or verify on a network with GitHub access. The failure state is diagnosable — the error list names each source's failure reason.
-
----
-
-### General settings additions
-
-![General settings: history position / count and Markdown rendering](assets/general-settings.png)
-
-New rows under Settings → General:
-
-**History bar position / count**
-
-| Key | Options | Default | Meaning |
-| --- | --- | --- | --- |
-| `historyPosition` | `left` / `right` / `off` | `off` | Side of the floating history bar; `off` hides it |
-| `historyLimit` | 5 / 10 / 20 / All | 10 | How many recent turns to show; “All” = 0 |
-
-- The history bar is a **wave strip** floating on the conversation edge: hovering stretches the hovered bar and tapers its neighbors into a peak; a tooltip shows the turn's question summary and relative time; clicking smooth-scrolls to that message; the current reading position carries a subtle accent tint.
-- The left strip follows the rendered sidebar width (re-anchoring after drag / collapse); the right strip anchors to the conversation's right edge.
-- Long conversations page backwards; at most ~120 bars are drawn (beyond that they become sub-pixel and not individually clickable). Empty sessions render nothing.
-- **Pin**: from the message action row (between copy and branch) you can pin a turn onto the strip. Pinned turns ignore the count limit, always show, and carry an accent border; pins are stored per session in `pinnedTurns`. The pin button hides while the strip is off.
-
-**User-message Markdown rendering**
-
-- Off by default; when enabled, your messages (and steering messages) render as Markdown: headings, lists, code blocks, `@subagent` / `@skill` references, images, etc.
-- When off, they keep the stock plain-text look.
-- Images carry alt text and a load-failure message; assistant messages are unaffected.
+The tab provides refresh, source and total counts, and per-source error details (network / HTTP / invalid manifest). **Install** copies the `- insert:` YAML to the clipboard; paste it into `~/.dsh/profiles/web/cordis.patch.yml` and it applies live (the file is watched; no restart). Packages already installed (via the plugin inventory) show "Installed" and the install button is disabled; the "More" menu opens the GitHub repo or copies the npm package name.
 
 ---
 
 ### Compatibility and notes
 
-- **DSH 0.2.2 host**: 0.2.x no longer exposes `settingsScope`; the plugin vendors `settings-scope.ts`, reads/writes through `remote.settings`, and implements batch writes, unset, optimistic updates, and rollback.
-- **DSH 0.1.2+ client bundle compatibility**: the client bundle no longer `require`s `@deepseek-ai/dsh-client-runtime/client`; an equivalent snapshot store is vendored (`snapshot-store.ts`), behavior unchanged.
+- **DSH 0.2.2+ host**: 0.2.x no longer exposes `settingsScope`; the plugin vendors `settings-scope.ts`, reads/writes through `remote.settings`, and implements batch writes, unset, optimistic updates, and rollback.
+- **DSH 0.1.2+ client bundle compatibility**: the client bundle does not `require` `@deepseek-ai/dsh-client-runtime/client`; an equivalent snapshot store is vendored (`snapshot-store.ts`), behavior unchanged.
 - Changes to a profile's `cordis.patch.yml` need a `dsh web` restart; the plugin's own settings pages apply immediately without a restart.
-- The whole theme override set is gated behind `html[data-dsu-active='1']`; a fully neutral config removes the gate, leaving the UI byte-for-byte stock.
+- The whole theme override set is gated behind `html[data-dsu-active='1']`; a fully neutral config removes the gate, leaving the UI stock.
 - The global UI layer (`global-ui.module.css`) changes surface properties only (radius, background, inset border, shadow, transition) — never height / padding — to avoid layout jumps. Host class names use attribute substring selectors because CSS Modules hash bare class names.
 - Do not add `box-shadow` to liquid-glass surfaces; the material rules override it. Tune the Shadow knob instead.
 - Liquid-glass surfaces render through CSS + an SVG displacement lens and do not need WebGL; WebGL is only used by the glass controls (switch / slider / select / checkbox) and falls back to CSS styling when unavailable.
 - Legacy `switchStyle`, `thinkingOrbEnabled` and old material keys still load but have no effect; the glass switch is the only style.
-- The marketplace depends on the network and a catalog source; a missing or unreachable default source shows a diagnosable “Catalog failed to load”.
+- The marketplace depends on the network and a catalog source; a missing or unreachable default source shows a diagnosable "Catalog failed to load".
 
 ---
 
@@ -846,8 +830,10 @@ pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era sk
 - The browser half first resolves `preset` (`presets.ts`), merges `DEFAULTS ← preset ← config` and clamps every field (`config.ts`), then writes the `--dsu-*` custom properties onto `<html>` (`apply.ts`). The runner passes the roster row's `config` to `apply(ctx, config)` as the second argument.
 - The stylesheet (`custom.module.css`) consumes these variables and re-declares the theme tokens on `body` / `body[data-ds-dark-theme]` with selectors that out-specify the theme sheets, so the plugin always wins the cascade — no plugin or shell source is modified.
 - Liquid glass has one rendering path: `liquid-glass.ts` writes the `--dsu-lg-*` variables and rasterises a rounded-rect SDF displacement map for `feDisplacementMap` edge refraction; `custom.module.css` turns on `backdrop-filter` blur / saturation, the specular rim and the depth shadow per surface under `html[data-dsu-lg='1']`. Translucency drives both `--dsu-lg-fill` and `--dsu-surface-alpha`.
+- `host-material.ts` detects host surfaces painting the `blur(40px) saturate(150%)` menu recipe and marks them for the menu tier; `overlay-skin.ts` adopts third-party overlays as dialog surfaces; press glow, GlassSwap text and the overlay rise entrance all live in the same material layer.
 - The glass control kit (`controls/glass/`) and the global UI layer (`global-ui.module.css`) extend the reference glass language across the shell: switch, slider, input / search, select / dropdown, button, card, badge, segmented control, multi-select checkbox, and toast. Controls are sized to DSH's 32px standard height. The controls' own lens drawing uses the WebGL2 engine in `liquid-glass/upstream/` and falls back to CSS when unavailable.
 - The settings scope (`settings-scope.ts`) performs optimistic writes over `remote.settings`: revision checks, rollback on rejection, batch writes, and unset; legacy fields are filtered before entering the explicit layer. Appearance sliders use `useDebouncedWrites` to update a local draft and CSS variables first, then write to settings after a 240ms debounce, rolling back with a notice if the write is rejected.
+- DOM enhancers (composer clear, send states, checkbox / select glass skins) share one 160ms poll ticker in `poll.ts`, paused while the document is hidden.
 - Shortcuts dispatch from one capture-phase document listener: standard actions first, then one-to-one model shortcuts; combos without `Mod` are skipped while an editable element is focused. The composer's send / newline gestures are remapped on Enter by `composer.ts`.
 - Feature registration waits for the settings scope's first snapshot (the loader config arrives asynchronously), then registers each feature's dictionaries, pages, rows, and DOM effects according to the `features` whitelist.
 
@@ -861,22 +847,27 @@ dsh-client-ui-custom/
 │   └── client/
 │       ├── index.ts              # browser entry: register by features
 │       ├── config.ts             # CustomThemeConfig, DEFAULTS, normalizeConfig
-│       ├── presets.ts            # six theme presets
+│       ├── presets.ts            # six accent presets
 │       ├── font-presets.ts       # five font pairings
 │       ├── apply.ts              # config → DOM (--dsu-*, customCss, customVars)
 │       ├── custom.module.css     # theme token overrides
 │       ├── global-ui.module.css  # shell-wide glass re-skin
 │       ├── appearance/           # appearance page (liquid glass / color & type / motion) and debounced writes
-│       ├── liquid-glass/         # liquid-glass material (CSS + SVG displacement lens) and control engine
+│       ├── liquid-glass/         # liquid-glass material (CSS + SVG displacement lens), host-material adoption, overlay skin
+│       │   └── upstream/         # WebGL2 glass control engine and optics
 │       ├── controls/glass/       # glass control kit
+│       ├── glass-checkbox/       # native checkbox glass skin
+│       ├── glass-select/         # native select glass skin
 │       ├── settings/             # shortcuts page and rows
 │       ├── usage/                # usage page and overlay
 │       ├── history/              # history strip and General rows
 │       ├── pin/                  # pin action
 │       ├── markdown/             # user-message Markdown
 │       ├── marketplace/          # marketplace tab
-│       └── motion/               # motion engine
-├── tests/                        # 280 vitest tests
+│       ├── motion/               # motion engine
+│       ├── poll.ts               # shared DOM poll ticker
+│       └── …                     # composer / send-action / shortcuts / actions / settings-scope / snapshot-store
+├── tests/                        # 280 vitest tests across 26 files
 ├── assets/                       # README screenshots
 ├── scripts/build.mjs             # tsc + tsdown build driver
 └── tsdown.config.ts              # self-contained bundle config
