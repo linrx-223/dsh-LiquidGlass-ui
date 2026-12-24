@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.41.3
+# DSH LiquidGlass UI · v1.41.4
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -16,7 +16,7 @@
 
 ### 简介
 
-Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外观实时预览与一键预设画廊、液态玻璃材质与同源玻璃控件、可自定义快捷键、用量统计、动效、浮动历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
+Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：液态玻璃材质（唯一材质，通透度可调）与同源玻璃控件、强调色 / 字体 / 动效、可自定义快捷键、用量统计、浮动历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
 插件由七个**相互独立**的功能模块组成：`appearance`（外观）、`shortcuts`（快捷键）、`usage`（用量）、`history`（历史条）、`markdown`（用户消息 Markdown）、`marketplace`（插件市场）、`motion`（动效）。可在插件配置里用 `features` 白名单选择要安装的功能：
 
@@ -33,15 +33,20 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 
 | 模块 | 默认 |
 | --- | --- |
-| 外观 | 中性：不改壁纸、渐变、强调色与表面透明度，界面与原版一致 |
+| 外观 | 中性：不改强调色与字体，液态玻璃关闭，界面与原版一致 |
 | 快捷键 | 发送 `Enter`、换行 `Shift+Enter`；其余动作未绑定 |
 | 用量 | 设置页可用；浮层快捷键未绑定 |
 | 历史条 | 关闭（`historyPosition: 'off'`） |
 | Markdown | 关闭（用户消息按原生纯文本显示） |
 | 插件市场 | 设置页可用；需要可访问的清单源或 GitHub |
-| 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
+| 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
-![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+### 更新日志 · v1.41.4
+
+- **外观页重构为三张卡片**：液态玻璃、配色与字体、动效；删除实时预览、一键预设画廊、背景 / 表面 / 质感区块、草稿预览与全屏 F2 预览，所有改动即时生效并自动保存。
+- **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 分叉、材质预设与 13 个参数；只留通透度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围，通透度同时派生玻璃填充与表面不透明度。
+- **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除思考光球与九状态展示、逐区动效开关与开关款式。
+- **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取但不再生效。
 
 ### 更新日志 · v1.41.3
 
@@ -68,13 +73,13 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 
 | 模块 | 设置位置 | 内容 |
 | --- | --- | --- |
-| `appearance` | 设置 → 外观 | 实时预览、一键预设画廊、背景 / 色彩 / 表面 / 排版 / 质感、液态玻璃 |
+| `appearance` | 设置 → 外观 | 液态玻璃、配色与字体、动效三张卡片 |
 | `shortcuts` | 设置 → 快捷键 | 新建对话、切换模型、切换思考强度、发送 / 换行手势、用量面板、默认工作区、模型直达 |
 | `usage` | 设置 → 用量；任意界面浮层 | 时间窗口与模型筛选、KPI、用量趋势、会话排行 |
 | `history` | 设置 → 通用；对话边缘 | 浮动历史条位置 / 条数、点击跳转、悬挂回合 |
 | `markdown` | 设置 → 通用；用户消息 | 用户与插话消息的 Markdown 渲染 |
 | `marketplace` | 设置 → 内置插件 → 插件市场 | 第三方插件清单、GitHub 发现、一键安装 YAML |
-| `motion` | 设置 → 动效 | 对话 / 侧栏 / 选中框 / 新建对话 / 设置动效与三套预设 |
+| `motion` | 设置 → 外观 · 动效卡片 | 对话 / 侧栏 / 选中框 / 新建对话 / 设置动效，总开关 + 标准 / 轻柔 / 灵动三档 |
 
 ### 安装
 
@@ -91,8 +96,8 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
   name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     preset: 'ink-teal'        # 选择预设；下面任意字段会覆盖它
-    wallpaper: '/my-wall.jpg'
-    wallpaperBlur: 14
+    liquidGlassEnabled: true
+    liquidGlassBase: 30
 ```
 
 然后重启 `dsh web`。产物（`lib/`）随仓库分发，安装时无需构建。
@@ -104,132 +109,31 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 ### 外观（设置 → 外观）
 
-外观页分成这些区块，自上而下：
+外观页只有三张卡片，改动即时生效并自动保存（滑杆按 240ms 防抖落盘），没有草稿 / 预览 / 保存步骤：
 
-1. **实时预览**——迷你界面随草稿实时变化；
-2. **一键预设**——六张预设卡 + 搜索 + 「另存为我的预设」；
-3. **背景**——壁纸、色调渐变、暗色遮罩、壁纸调性；
-4. **色彩**——强调色、和谐色板、自动取色、暗色强调色；
-5. **表面**——六个不透明度滑杆；
-6. **排版**——字体搭配、界面 / 代码字体、字号缩放；
-7. **质感**——焦点光晕、主题色滚动条、内嵌晕影；
-8. **液态玻璃**——材质总开关、材质预设、13 个参数、应用界面、恢复默认；
-9. **页脚**——恢复默认、预览、保存（预览中显示「取消预览」）。
+1. **液态玻璃**——总开关、通透度主滑杆、高级调节（模糊 / 折射 / 圆角 / 投影）与应用范围；
+2. **配色与字体**——强调色、字体搭配、字号缩放；
+3. **动效**——界面动效总开关与标准 / 轻柔 / 灵动三档。
 
-**编辑即预览**：拖动任一控件都会立刻把草稿渲染到真实界面，并自动进入预览状态（无需先点「预览」）。`保存` 才写入 settings；`取消预览` 把界面还原为已保存主题（草稿保留，便于继续调整）；页脚 `恢复默认` 会逐个 unset 全部主题字段，回到 loader 配置（未配置时即原生中性值）。每个参数分组另有「恢复本组默认」，只把该组写回中性值。
-
-> 外观页顶部保留了 `settings.appearance.item` 槽位供 `ui-theme` 注入「主题偏好」；当前 DSH 版本把浅色 / 深色 / 跟随系统放在「通用设置」顶部，因此该槽位在现版本不渲染内容，不影响本页参数。
-
-#### 实时预览
-
-「实时预览」是一张按真实绘制顺序叠层的迷你窗口：画布 → 主体表面 → 壁纸 → 色调 → 渐变 → 暗色遮罩 → 窗口框 → 两列半透明填充。它跟随草稿里的壁纸、渐变、暗色遮罩、壁纸调性、各表面不透明度、玻璃档位、圆角 / 阴影、强调色、字体与字号缩放变化；液态玻璃开启时，表面透明度还会按材质上下文同步缩放。
-
-- **随机灵感**：用调色算法生成一套和谐主题（强调色、渐变、表面与质感随机组合），立即预览；它不属于任何预设卡，因此不会标记「当前」。
-- **预览角标**：迷你窗口右上角的「预览」只是预览标识，不代表已保存。
-- **全屏预览**：点页脚 `预览` 会关闭设置，把草稿直接铺到真实界面；屏幕只留一个「按 F2 退出预览」的小胶囊。按 `F2` 退出预览并重新打开设置页（回到外观），再决定 `保存` 或 `取消预览`。
-
-#### 一键预设画廊
-
-![一键预设画廊：点击即刻应用，当前卡标记「当前」](assets/appearance-presets.png)
-
-六套内置预设，每套都是完整的配色与质感方案（预设本身不带壁纸，渐变就是底色；你自己的 `wallpaper` 仍会叠加在它之下）：
-
-| id | 名称 | 玻璃档位 | 强调色 | 主要特征 |
-| --- | --- | --- | --- | --- |
-| `ink-teal` | 黛青 | `light` | `#1e8f7e` | 青玉渐变，大圆角、柔和阴影、焦点光晕 |
-| `ink-blue` | 黛蓝 | `light` | `#3f63d8` | 黛蓝渐变，中圆角、柔和阴影、焦点光晕 |
-| `dusty-rose` | 藕荷 | `light` | `#c2788f` | 藕荷渐变，温润柔和 |
-| `apricot-gold` | 杏金 | `light` | `#c0863c` | 杏金渐变，温雅低调 |
-| `mist-gray` | 雾灰 | `frosted` | `#64728e` | 雾灰渐变，内嵌晕影、中等阴影 |
-| `ink-violet` | 墨紫 | `frosted` | `#8268c4` | 墨紫渐变，内嵌晕影、暗色强调色 |
-
-- 每张卡都是**缩略窗口**而不是色卡：它按真实界面的绘制顺序叠层，明暗、色相、圆角与透明度与点开后的界面一致；缩略图不模拟液态玻璃的模糊 / 折射，那部分由「实时预览」和真实界面体现。
-- **点击即应用**：点一张卡会立刻把该预设应用到整个界面，并把值载入下方设置项（壁纸清空，渐变成为底色）。卡片随即标记「当前」，并用**屏幕上的实际主题**绘制——拖动滑块微调时它继续跟着变，不会退回出厂值。
-- `保存` 持久化；`取消预览` 还原为已保存主题（若它与某张卡完全匹配，「当前」回到那张卡，否则没有「当前」）。从某张卡进入预览后继续微调，该卡仍保持「当前」；「随机灵感」生成的主题不属于任何卡，因此没有「当前」。
-- **搜索预设**：按本地化名称或描述过滤内置预设，按名称过滤「我的预设」。
-- **我的预设**：在输入框命名后点「另存为我的预设」，会把当前草稿的**主题字段**（不含液态玻璃材质）存入 settings；保存的预设加入画廊，卡片右上角的 `✕` 可删除。
-- 更多美术选择后续会扩展进 `src/client/presets.ts`。
-
-#### 背景
-
-| 行 | 说明 |
-| --- | --- |
-| 壁纸 | URL 或 Web 可访问路径；留空 = 关闭壁纸 |
-| 色调渐变 | CSS 渐变，作为主题底色并叠加在壁纸上（如有）；留空 = 无 |
-| 暗色遮罩 | 暗色模式下壁纸上的遮罩强度，0–100 |
-| 壁纸调性 | `原样` / `柔化` / `压暗` / `提亮`；对壁纸叠一层色调 |
-
-当前外观页**没有单独的玻璃档位选择器**：`glass` 由预设或 profile 配置决定，解析规则见下文「玻璃档位与模糊解析」。
-
-#### 色彩
-
-- **强调色**：颜色选择器 + 十六进制输入，整套 deepseek 色阶由它派生。
-- **和谐色板**：从当前强调色派生邻近 / 互补 / 三角色，点击即用。
-- **从壁纸自动取色**：开启后从壁纸采样主色并覆盖强调色；壁纸需允许跨域读取（CORS），失败时保留原强调色。
-- **暗色强调色**：留空 = 暗色模式跟随主强调色；设置后仅暗色模式使用该颜色。
-
-#### 表面
-
-六个 0–100 滑杆：主表面、侧栏、聊天列、输入框、代码块、暗色表面不透明度。
-
-- 暗色表面不透明度默认**跟随主表面**；只有单独拖动它（或配置里显式设置 `darkSurfaceOpacity`）后才成为独立值。
-- 液态玻璃开启时，这些百分比仍生效：材质按 `100 - liquidGlassBase` 缩放每个表面的透明度，所以「通透度」越高，表面越透。
-
-#### 排版
-
-| id | 名称 | 界面字体 | 代码字体 |
-| --- | --- | --- | --- |
-| `default` | 默认 | 跟随系统 / 主题 | 跟随系统 / 主题 |
-| `harmony` | 鸿蒙 | HarmonyOS Sans SC | HarmonyOS Sans Mono |
-| `misans` | 米思 | MiSans | JetBrains Mono |
-| `lxgw` | 文楷 | 霞鹜文楷 | LXGW WenKai Mono |
-| `source-han` | 思源 | 思源黑体 / Noto Sans SC | Fira Code |
-
-选择「字体搭配」会一次性写入界面字体与代码字体；也可以手动编辑两个字体栈。字体栈内已含中文字体回退，未安装的字体自动跳过。**字号缩放** 0.9–1.1，步进 0.05（×1.00 = 原生大小）。
-
-#### 质感
-
-- **焦点光晕**：开关，开启后为键盘焦点加一圈强调色光晕。
-- **主题色滚动条**：滚动条使用强调色。
-- **内嵌晕影**：应用根节点加柔和内嵌暗角。
-
-`cornerRadius`（圆角）与 `surfaceShadow`（表面阴影）**不在本页表单里**，属于配置 / 预设级参数：预设会用它们，profile 配置也可显式覆盖。
+页脚「恢复默认外观」需要再点一次确认，会把强调色、字体、字号与全部液态玻璃字段 unset 回默认（液态玻璃回到关闭）。
 
 #### 液态玻璃
 
-![液态玻璃设置块：总开关、材质预设、材质 / 边缘 / 光影参数](assets/appearance-liquid-glass.png)
+液态玻璃是插件里唯一的玻璃材质，渲染走同一条 CSS / SVG 路径：`backdrop-filter` 模糊与饱和 + 基于圆角 SDF 的 SVG 位移透镜（弹窗、输入框、侧边栏、顶栏）+ 1px 镜面高光 + 底部深度阴影。背景保持原版深色，材质不绘制壁纸。
 
-液态玻璃把所选界面换成玻璃材质：背景虚化 / 提纯、边缘折射、色散、镜面高光、流动光泽与底部厚度阴影。**背景保持原版深色**，材质不绘制自己的壁纸。
-
-- **启用液态玻璃**：总开关；关闭即恢复原样。
-- **材质预设**：一键套用一组参数，之后仍可逐项微调（切换预设带 180ms 过渡，拖滑杆不带）。
-
-| id | 名称 | 特征 |
-| --- | --- | --- |
-| `clear` | 清透 | 薄而通透：通透度 0、玻璃厚度 6、模糊 2、镜面高光 75、流光 45、流速 9s、圆角 26、投影 45 |
-| `frosted` | 磨砂 | 均衡日常：通透度 20、玻璃厚度 10、模糊 3、镜面高光 60、流光 25、流速 22s、圆角 24、投影 60 |
-| `thick` | 厚重 | 厚玻璃：通透度 35、玻璃厚度 16、模糊 6、色散 6、镜面高光 85、流光 35、流速 16s、圆角 30、投影 80 |
-
-**参数**（分「材质 / 边缘 / 光影」三组）：
+- **启用液态玻璃**：总开关，默认关闭；关闭即恢复原样。
+- **通透度**（0–100）：唯一的透明度滑杆。它同时派生玻璃本体的填充浓度（0.05–0.10）与各表面的不透明度（100% → 10%）；数值越高，玻璃后的界面内容越明显。
+- **高级调节**（默认收起）：
 
 | 键 | 范围 | 默认 | 含义 |
 | --- | --- | --- | --- |
-| `liquidGlassBase` | 0–100 | 0 | 通透度：0 = 保持原版深色底色；越大底层越透，玻璃后的内容越明显 |
-| `liquidGlassFill` | 0–60 | 10 | 玻璃本体的填充浓度 |
-| `liquidGlassBlur` | 0–60 | 2 | 背景虚化半径（材质自身的模糊，独立于 `wallpaperBlur`） |
-| `liquidGlassSaturate` | 100–300 | 150 | 背景饱和度提纯程度 |
-| `liquidGlassBrightness` | 80–140 | 100 | 玻璃整体明暗 |
-| `liquidGlassRefractionHeight` | 0–48 | 12 | 边缘折射带宽度（参考库 `refractionHeight`） |
-| `liquidGlassRefractionAmount` | 0–40 | 24 | 边缘把背景推开多远（参考库 `refractionAmount`） |
-| `liquidGlassDispersion` | 0–10 | 0 | 红蓝通道分离（参考库 `chromaticAberration`） |
-| `liquidGlassRadius` | 8–40 | 24 | 弹窗 / 菜单 / 输入框的玻璃圆角；24px 接近原版观感 |
-| `liquidGlassRim` | 0–100 | 60 | 镜面高光强度 |
-| `liquidGlassSheen` | 0–100 | 0 | 流动光泽强度（0 = 不启动动画） |
-| `liquidGlassSheenSpeed` | 4–30 | 22 | 流动光泽移动一周的秒数，越小越快 |
-| `liquidGlassShadow` | 0–100 | 60 | 容器在背景上的投影强度 |
-| `liquidGlassDepth` | 布尔 | `true` | 深度效应：底部内阴影，模拟玻璃厚度 |
+| `liquidGlassBase` | 0–100 | 0 | 通透度（见上） |
+| `liquidGlassBlur` | 0–30 | 2 | 背景虚化半径 |
+| `liquidGlassRefractionAmount` | 0–40 | 24 | 边缘折射强度（折射带宽度取一半） |
+| `liquidGlassRadius` | 8–32 | 24 | 弹窗 / 菜单 / 输入框 / 侧边栏的圆角 |
+| `liquidGlassShadow` | 0–100 | 60 | 玻璃表面投影强度 |
 
-**应用界面**（多选，默认开启弹窗 / 菜单 / 输入框）：
+- **应用范围**（默认开启弹窗 / 菜单 / 输入框）：
 
 | 键 | 默认 | 界面 |
 | --- | --- | --- |
@@ -238,68 +142,65 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 | `liquidGlassSurfaceComposer` | 开 | 输入框（会话输入区卡片） |
 | `liquidGlassSurfaceSidebar` | 关 | 侧边栏 |
 | `liquidGlassSurfaceHeader` | 关 | 顶栏 |
-| `liquidGlassSurfaceCode` | 关 | 代码块 |
 
-- **CSS 材质的边缘折射只作用于静态大表面**（弹窗、输入框、侧边栏、顶栏）；菜单与代码块只做分层玻璃（WebGL 引擎下由引擎按表面绘制）。菜单不做边缘透镜，避免把下方亮色滑杆折成一条蓝边。
+- 菜单与代码块不做边缘透镜：菜单尺寸小、直接压在页面行上，边缘透镜会把后方的强调色滑杆折成一条蓝边；菜单保留自己的填充下限，保证文字可读。代码块不再提供玻璃表面。
 - 侧边栏的材质画在 `::before` 层而不是元素本身：元素上的 `backdrop-filter` 会成为 `position: fixed` 子元素的包含块，把折叠按钮顶进品牌行。
-- **参数即时持久化**：与外观草稿不同，液态玻璃的开关 / 滑杆直接写入 settings；拖动滑杆按 240ms 防抖，松手后落盘，拖拽过程只改 CSS 变量保持顺滑。`恢复默认` 会 unset 全部材质字段（材质回到关闭）。
-- 页脚的「恢复默认」只重置主题字段，**不重置液态玻璃**；液态玻璃有自己的「恢复默认」。
+- 旧版的材质档位、WebGL 分叉、材质预设与其余参数（`glass`、`wallpaperBlur`、`liquidGlassFill`、`liquidGlassSaturate`、`liquidGlassBrightness`、`liquidGlassRefractionHeight`、`liquidGlassDispersion`、`liquidGlassRim`、`liquidGlassSheen`、`liquidGlassSheenSpeed`、`liquidGlassDepth`、`liquidGlassSurfaceCode` 等）不再生效；旧配置仍可加载，会被忽略。
 
-**渲染引擎**：
+#### 配色与字体
 
-- `glass: light`（四个轻玻璃预设）且 WebGL2 可用时，所选表面交给参考站的 **WebGL2 液态玻璃引擎**：真实透镜折射、磨砂、边缘色散、镜面反射与投影；每个表面一张 canvas，从实时 DOM 采样背景。
-- WebGL2 不可用、上下文丢失，或档位不是 `light` 时，自动回退到 **CSS 材质**：`backdrop-filter` 模糊 / 饱和 / 亮度 + 基于圆角 SDF 的 SVG 位移透镜 + 多通道色散 + 1px 镜面高光 + 流动光泽 + 底部深度阴影。
-- 材质开启时，`#root` 的全屏 `backdrop-filter` 会关闭（否则第二层全屏模糊会抹掉材质要位移的细节），每个表面自己采样背景。
+- **强调色**：六枚预设色点（黛青 / 黛蓝 / 藕荷 / 杏金 / 雾灰 / 墨紫）+ 自定义取色器，整套 deepseek 色阶由它派生。
+- **字体搭配**：默认 / 鸿蒙 / 米思 / 文楷 / 思源，同时切换界面字体与代码字体；选「自定义」可手改字体栈。
+- **字号缩放**：0.9–1.1，步进 0.05（×1.00 = 原生大小）。
 
-#### 玻璃档位与模糊解析
+#### 动效
 
-`glass` 是玻璃档位；`wallpaperBlur` 是 `#root` 的模糊半径。解析顺序固定：
+- **界面动效**：总开关；关闭后对话、侧栏、选中框、新建对话与设置面板都不再播放入场动效。
+- **动效风格**（三档，一键套用整套组合）：
 
-| 档位 | 模糊 | 饱和度 | 气质 |
-| --- | --- | --- | --- |
-| `off` | 0px | 1.0 | 不透明，无玻璃 |
-| `light` | 6px | 1.15 | 轻微玻璃；液态玻璃开启时走 WebGL 引擎 |
-| `frosted` | 14px | 1.25 | 强毛玻璃（默认） |
-| `mica` | 22px | 1.1 | 柔和静态质感，保留壁纸色相 |
-
-1. **显式 `wallpaperBlur` 永远优先**：raw config 或命中的预设里出现数值时，使用该值（钳制到 0–60），不再看档位默认半径。
-2. 未显式设置时，模糊半径取档位默认值；饱和度**始终**来自档位。
-3. 预设点击走同一条解析：预设若没有 `wallpaperBlur`，就按它的 `glass` 决定半径。
-4. loader 层显式设置的半径会被「钉住」：预设或配置再给出 `glass` 档位，也不会悄悄重写已钉住的半径。
-5. 液态玻璃另有一套 `liquidGlassBlur`（材质自身的表面模糊），与 `wallpaperBlur` 相互独立；材质开启时根节点的这层模糊关闭。
+| id | 名称 | 组合 |
+| --- | --- | --- |
+| `standard` | 标准 | 对话 `fade-up`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
+| `soft` | 轻柔 | 对话 `fade`、侧栏 `fade`、选中框关、新建对话 `fade`、设置动效关 |
+| `vivid` | 灵动 | 对话 `rise-scale`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
 
 #### 外观配置项
 
-所有字段均可选；显式值永远覆盖预设（合并顺序 `DEFAULTS ← 预设 ← 配置`），数值统一钳制。
+所有字段均可选；显式值覆盖预设（合并顺序 `DEFAULTS ← 预设 ← 配置`），数值统一钳制。
 
 | 键 | 类型 | 默认值 | 页面位置 | 含义 |
 | --- | --- | --- | --- | --- |
 | `preset` | string | `''` | 仅配置 | 预设 id；`''` = 不使用预设 |
-| `wallpaper` | string | `''` | 背景 | 壁纸 URL / 路径；空 = 关闭壁纸 |
-| `wallpaperBlur` | number 0–60 | 档位默认 | 仅配置 / 预设 | `#root` 模糊半径；显式值优先于档位 |
-| `glass` | enum | `frosted` | 仅配置 / 预设 | `off` / `light` / `frosted` / `mica` |
-| `accent` | string | `#4176e6` | 色彩 | 强调色，整套色阶由它派生 |
-| `autoAccent` | boolean | `false` | 色彩 | 从壁纸自动派生强调色 |
-| `surfaceOpacity` | number 0–100 | `100` | 表面 | 主表面不透明度 |
-| `sidebarOpacity` | number 0–100 | `100` | 表面 | 侧栏不透明度 |
-| `chatSurfaceOpacity` | number 0–100 | `100` | 表面 | 聊天列不透明度（`--dsw-chat-surface`） |
-| `inputOpacity` | number 0–100 | `100` | 表面 | 输入框不透明度 |
-| `codeBlockOpacity` | number 0–100 | `100` | 表面 | 代码块 / 行内代码不透明度 |
-| `darkSurfaceOpacity` | number 0–100 | 跟随 `surfaceOpacity` | 表面 | 暗色模式表面不透明度 |
-| `gradient` | string | `''` | 背景 | 亮色模式叠加在壁纸上的渐变；空 = 无 |
-| `darkScrim` | number 0–100 | `0` | 背景 | 暗色模式壁纸遮罩强度 |
-| `fontFamily` | string | `''` | 排版 | 界面字体栈；空 = 主题默认 |
-| `codeFontFamily` | string | `''` | 排版 | 代码字体栈；空 = 主题默认 |
-| `fontScale` | number 0.9–1.1 | `1` | 排版 | 整界面字号缩放，步进 0.05 |
-| `scrollbarAccent` | boolean | `false` | 质感 | 滚动条使用强调色 |
-| `vignette` | boolean | `false` | 质感 | 应用根节点内嵌晕影 |
-| `cornerRadius` | enum | `inherit` | 仅配置 / 预设 | `inherit` / `sm` / `md` / `lg` / `xl` |
-| `surfaceShadow` | enum | `inherit` | 仅配置 / 预设 | `inherit` / `none` / `soft` / `medium` / `strong` |
-| `focusGlow` | enum | `inherit` | 质感 | `inherit` / `on` |
-| `wallpaperTone` | enum | `inherit` | 背景 | `inherit` / `soft` / `dim` / `bright` |
-| `darkAccent` | string | `''` | 色彩 | 暗色强调色；空 = 跟随主强调色 |
+| `accent` | string | `#4176e6` | 配色与字体 | 强调色，整套色阶由它派生 |
+| `fontFamily` | string | `''` | 配色与字体 | 界面字体栈；空 = 主题默认 |
+| `codeFontFamily` | string | `''` | 配色与字体 | 代码字体栈；空 = 主题默认 |
+| `fontScale` | number 0.9–1.1 | `1` | 配色与字体 | 整界面字号缩放，步进 0.05 |
+| `liquidGlassEnabled` | boolean | `false` | 液态玻璃 | 材质总开关 |
+| `liquidGlassBase` | number 0–100 | `0` | 液态玻璃 | 通透度 |
+| `liquidGlassBlur` | number 0–30 | `2` | 液态玻璃 · 高级 | 背景虚化半径 |
+| `liquidGlassRefractionAmount` | number 0–40 | `24` | 液态玻璃 · 高级 | 边缘折射强度 |
+| `liquidGlassRadius` | number 8–32 | `24` | 液态玻璃 · 高级 | 玻璃圆角 |
+| `liquidGlassShadow` | number 0–100 | `60` | 液态玻璃 · 高级 | 投影强度 |
+| `liquidGlassSurfaceDialog` | boolean | `true` | 液态玻璃 | 弹窗 |
+| `liquidGlassSurfaceMenu` | boolean | `true` | 液态玻璃 | 菜单 |
+| `liquidGlassSurfaceComposer` | boolean | `true` | 液态玻璃 | 输入框 |
+| `liquidGlassSurfaceSidebar` | boolean | `false` | 液态玻璃 | 侧边栏 |
+| `liquidGlassSurfaceHeader` | boolean | `false` | 液态玻璃 | 顶栏 |
+| `motionEnabled` | boolean | `true` | 动效 | 界面动效总开关 |
+| `motionStyle` / `sidebarMotionStyle` / `newChatMotionStyle` / `sidebarMotionEnabled` / `selectionMotionEnabled` / `newChatMotionEnabled` / `settingsMotionEnabled` | — | 标准档 | 动效（由风格一键写入） | 三档风格的底层字段 |
 | `customCss` | string | `''` | 仅配置 | 原样追加的自定义 CSS（逃生舱） |
 | `customVars` | object | `{}` | 仅配置 | 额外写到 `<html>` 的 CSS 自定义属性（逃生舱） |
+
+内置预设（只提供强调色与名称）：
+
+| id | 名称 | 强调色 |
+| --- | --- | --- |
+| `ink-teal` | 黛青 | `#1e8f7e` |
+| `ink-blue` | 黛蓝 | `#3f63d8` |
+| `dusty-rose` | 藕荷 | `#c2788f` |
+| `apricot-gold` | 杏金 | `#c0863c` |
+| `mist-gray` | 雾灰 | `#64728e` |
+| `ink-violet` | 墨紫 | `#8268c4` |
 
 完整示例：
 
@@ -309,14 +210,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
   config:
     features: [appearance, shortcuts, usage, history, markdown, motion, marketplace]
     preset: 'ink-teal'
-    wallpaper: 'https://example.com/wall.jpg'
-    glass: 'light'             # 或显式 wallpaperBlur: 8
-    autoAccent: true
-    chatSurfaceOpacity: 70
-    motionStyle: 'fade-up'
-    historyPosition: 'right'
-    historyLimit: 10
-    renderUserMarkdown: true
+    accent: '#1e8f7e'
     liquidGlassEnabled: true
     liquidGlassBase: 30
     liquidGlassSurfaceSidebar: true
@@ -326,7 +220,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
       '--my-accent-soft': 'rgb(255 127 178 / 0.3)'
 ```
 
-其余设置键（快捷键、历史条、动效、插件市场等）见对应章节的表格。
+其余设置键（快捷键、历史条、动效、插件市场等）见对应章节的表格。旧版外观键（`wallpaper`、`gradient`、`darkScrim`、`glass`、各 `*Opacity`、`autoAccent`、`darkAccent`、`wallpaperTone`、`cornerRadius`、`surfaceShadow`、`focusGlow`、`scrollbarAccent`、`vignette`、`switchStyle`、`thinkingOrbEnabled` 等）仍可留在配置里，但不再产生效果。
 
 ---
 
@@ -397,33 +291,27 @@ config:
 
 ---
 
-### 动效（设置 → 动效）
+### 动效
 
-![动效页：三套预设与各类动效开关 / 样式](assets/motion.png)
+动效不再单独占一个设置页，已并入 **设置 → 外观** 的「动效」卡片：一个「界面动效」总开关 + 标准 / 轻柔 / 灵动三档风格。开关与风格存于 `ui-custom` settings 命名空间，修改实时生效。
 
-为 Web 客户端的各个界面提供 Apple 风格的入场动效。每一类动效都有**独立的开关与样式选择**，互不牵连；也可一键应用整套预设。开关与样式存于 `ui-custom` settings 命名空间，修改实时生效。
-
-**三套一键预设**：
+**三档风格**：
 
 | id | 名称 | 组合 |
 | --- | --- | --- |
-| `fluid` | 流畅 | 对话 `rise-scale`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
-| `elegant` | 优雅 | 对话 `blur-in`、侧栏 `fade`、选中框开、新建对话 `bloom`、设置动效开 |
-| `minimal` | 极简 | 对话 `fade`、侧栏 `fade`、选中框关、新建对话 `fade`、设置动效关 |
+| `standard` | 标准 | 对话 `fade-up`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
+| `soft` | 轻柔 | 对话 `fade`、侧栏 `fade`、选中框关、新建对话 `fade`、设置动效关 |
+| `vivid` | 灵动 | 对话 `rise-scale`、侧栏 `slide-left`、选中框开、新建对话 `reveal`、设置动效开 |
 
-**对话入场动效**：载入或切换对话时，消息逐行错峰出现，而不是瞬间跳出；每次切换都会重放。6 种样式：`fade-up` 淡入上浮（默认）、`fade` 轻柔淡入、`rise-scale` 上浮放大、`slide-in` 右侧滑入、`blur-in` 模糊显影、`scale-in` 轻盈缩放。
+底层覆盖五类动效：
 
-**侧边栏动效**：打开 Web 时侧边栏会话树逐项层叠出现，展开工作区时行项浮现；4 种样式：`slide-left` 左侧滑入（默认）、`fade` 轻柔淡入、`expand` 纵向展开、`slide-down` 自上而下。
+- **对话入场**：载入或切换对话时消息逐行错峰出现（标准 `fade-up` / 轻柔 `fade` / 灵动 `rise-scale`）。
+- **侧边栏**：会话树逐项层叠出现，展开工作区时行项浮现（标准与灵动 `slide-left`，轻柔 `fade`）。
+- **选中框**：切换对话时当前会话行描出常驻选中框（轻柔档关闭）。
+- **新建对话**：欢迎界面与输入区柔和入场（标准与灵动 `reveal`，轻柔 `fade`）。
+- **设置面板**：打开时从左下角向中间扩张、关闭反向收缩，切换标签时高亮与内容淡入（轻柔档关闭）。
 
-**选中框动效**：切换对话时，当前会话行描出**常驻的选中框**；关闭后完全移除。
-
-**新建对话动效**：新建对话时，欢迎界面与输入区柔和入场；4 种大表面样式：`reveal` 轻柔显影（默认）、`fade` 轻柔淡入、`bloom` 柔和绽放、`zoom` 柔和缩放。
-
-**设置界面动效**：打开设置时面板从左下角向中间扩张、关闭反向收缩；切换左侧标签时高亮与页面内容淡入。可单独关闭，关闭后设置面板立即出现 / 消失。
-
-所有动效都尊重系统「减弱动态效果」（`prefers-reduced-motion`），开启时自动降级为短暂淡入。
-
-> 旧版的三款开关外观（`switchStyle: standard` / `rocker` / `bloom`）已由统一的玻璃开关取代；旧配置仍可读取（`ink` 也会归一到 `standard`），但动效页不再提供款式选择。
+关闭「界面动效」总开关后，上述五类全部停止；所有动效都尊重系统「减弱动态效果」（`prefers-reduced-motion`），开启时自动降级为短暂淡入。旧版的逐项开关字段仍可读取，但只受 `motionEnabled` 总开关与三档风格控制；旧预设 id（`fluid` / `elegant` / `minimal`）不再识别。
 
 ---
 
@@ -476,12 +364,11 @@ config:
 - **DSH 0.2.2 宿主**：0.2.x 不再暴露 `settingsScope` 服务，插件自带 `settings-scope.ts`，通过 `remote.settings` 读写，并实现批量写入、unset、乐观更新与失败回滚。
 - **DSH 0.1.2+ 客户端 bundle 兼容**：客户端 bundle 不再 `require('@deepseek-ai/dsh-client-runtime/client')`；插件内置等价的 snapshot store（`snapshot-store.ts`），行为不变。
 - profile 的 `cordis.patch.yml` 改动需要重启 `dsh web` 才生效；插件自己的设置页修改**实时生效**、无需重启。
-- 壁纸必须能被浏览器访问（放在 Web 静态根目录下，或外部 URL）；`autoAccent` 还要求壁纸允许跨域读取。
 - 主题覆盖整体由 `html[data-dsu-active='1']` 门控；配置完全中性时门控会被移除，界面与原生逐字节一致。
 - 全局 UI 层（`global-ui.module.css`）只改表面属性（圆角、背景、inset 描边、阴影、过渡），不改高度 / 内边距，避免布局跳动；宿主类名用属性子串选择器（CSS Modules 会哈希裸类名）。
-- 液态玻璃引擎表面不要再加 `box-shadow`，会被引擎规则覆盖；需要投影时用引擎自己的 shadow 变量。
-- 轻玻璃（`glass: light`）需要 WebGL2；不可用或上下文丢失时自动回退到 CSS 材质，界面不会消失。
-- 旧的 `switchStyle` 配置仍可加载（`ink` 归一到 `standard`），但界面已统一为玻璃开关。
+- 液态玻璃表面不要再加 `box-shadow`，会被材质规则覆盖；需要投影时调「投影」参数。
+- 液态玻璃表面渲染走 CSS + SVG 位移透镜，不依赖 WebGL；WebGL 只用于玻璃控件（开关 / 滑杆 / 选择器 / 复选框）的绘制，不可用时控件回退为 CSS 外观。
+- 旧的 `switchStyle`、`thinkingOrbEnabled` 与旧材质键仍可加载，但不再产生效果；玻璃开关是唯一款式。
 - 插件市场依赖网络与清单源；默认源缺失或不可达时会显示可诊断的「清单加载失败」。
 
 ---
@@ -491,7 +378,7 @@ config:
 ```bash
 pnpm install
 pnpm build      # tsc 刷新 lib/types 声明 + tsdown 打包 lib/ 产物
-pnpm test       # vitest：299 项测试（21 个测试文件）
+pnpm test       # vitest：261 项测试（24 个测试文件）
 pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏差可能报错）
 ```
 
@@ -499,7 +386,7 @@ pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏
 - 客户端产物必须是**单文件** `lib/client.js`；出现动态 `import()` 生成的 `usage-overlay-*.js` 之类 chunk 时，插件加载器不会加载它们。
 - CSS Module 构建保持 `minifyWhitespace + minifySyntax`，不要改回 `minify: true`，否则类名会压缩成 `e` / `i` 并跨文件碰撞。
 - pnpm 的 `file:` 依赖是拷贝而不是软链：重建后把 `lib/client.js`、`lib/client.js.map`、`lib/index.js` 同步到 profile 的 `node_modules/@linrx-223/dsh-LiquidGlass-ui/lib/`。
-- 本文截图均来自当前构建（DSH 0.2.2 桌面端、深色主题、1280×822 视口、1.5× DPR），未沿用旧版截图；预设画廊截图处于「预览中」状态，用于展示「当前」标记与即时应用效果。
+- 外观页与动效卡片已改版，对应旧截图（实时预览、预设画廊、液态玻璃面板、动效页）已从仓库移除；快捷键 / 用量 / 通用设置截图沿用上一版构建（DSH 0.2.2 桌面端、深色主题、1280×822 视口、1.5× DPR）。
 
 ---
 
@@ -507,11 +394,9 @@ pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏
 
 - 浏览器半区先解析 `preset`（`presets.ts`），按 `DEFAULTS ← 预设 ← 配置` 合并并对每个字段做钳制（`config.ts`），再把 `--dsu-*` 自定义属性写到 `<html>`（`apply.ts`）。runner 会把 roster 行的 `config` 作为 `apply(ctx, config)` 的第二个参数传入。
 - 样式表 `custom.module.css` 消费这些变量，用比主题表更高优先级的选择器在 `body` / `body[data-ds-dark-theme]` 上重新声明主题 token，插件总是赢得级联，且不修改任何插件或 shell 源码。
-- 毛玻璃给 `#root` 加 `backdrop-filter`，半透明表面透过它显示壁纸。液态玻璃开启时，`#root` 的这一层会被关闭（材质在每个表面上自己采样背景），表面透明度改由材质按 `100 - liquidGlassBase` 缩放。
-- 预设缩略图与迷你预览共用一套纯绘制模型（`preset-preview.ts`）：把 `CustomThemeConfig` 变成 `--pv-*` 自定义属性，样式表据此按真实层数作画，所以预览不能与点开后的界面各说各话。
-- 液态玻璃分两层实现：`liquid-glass.ts` 负责 CSS 材质（SVG 位移透镜、镜面高光、流动光泽、深度阴影）与档位解析；`webgl-layer.ts` 是参考站 WebGL2 引擎的 DSH 适配层（每表面一张 canvas，从实时 DOM 采样背景）。WebGL2 不可用时 CSS 材质接管。
-- 玻璃控件（`controls/glass/`）与全局 UI 层（`global-ui.module.css`）共同把参考站的玻璃语汇推广到整个壳层：开关、滑杆、输入框 / 搜索、下拉 / 选择器、按钮、卡片、徽标、分段控件、手风琴、多选复选框与轻提示；控件尺寸统一适配 DSH 的 32px 标准高度。
-- 设置作用域（`settings-scope.ts`）基于 `remote.settings` 做乐观写入：带 revision 校验、失败回滚、批量写入与 unset；外观页的草稿预览不写 settings，只有 `保存` 才落盘。
+- 液态玻璃只有一条渲染路径：`liquid-glass.ts` 写 `--dsu-lg-*` 变量，并生成基于圆角矩形 SDF 的位移图交给 `feDisplacementMap` 做边缘折射；`custom.module.css` 在 `html[data-dsu-lg='1']` 下为各表面启用 `backdrop-filter` 模糊 / 饱和、镜面高光与深度阴影。通透度同时派生 `--dsu-lg-fill` 与 `--dsu-surface-alpha`。
+- 玻璃控件（`controls/glass/`）与全局 UI 层（`global-ui.module.css`）共同把参考站的玻璃语汇推广到整个壳层：开关、滑杆、输入框 / 搜索、下拉 / 选择器、按钮、卡片、徽标、分段控件、多选复选框与轻提示；控件尺寸统一适配 DSH 的 32px 标准高度。控件自身的透镜绘制使用 `liquid-glass/upstream/` 的 WebGL2 引擎（不可用时回退 CSS）。
+- 设置作用域（`settings-scope.ts`）基于 `remote.settings` 做乐观写入：带 revision 校验、失败回滚、批量写入与 unset；旧版字段在进入显式层前被过滤。外观页的滑杆用 `useDebouncedWrites` 先改本地 draft 与 CSS 变量，240ms 防抖后写入 settings，失败时回滚并提示。
 - 快捷键在 document 捕获阶段统一分发：标准动作先匹配，再匹配一对一模型快捷键；不带 `Mod` 的组合键在可编辑元素聚焦时跳过。输入框的发送 / 换行手势由 `composer.ts` 在 Enter 上重映射。
 - 功能注册等待 settings 作用域的第一个快照（loader 配置异步到达），然后按 `features` 白名单注册各功能的字典、设置页、设置行与 DOM 效果。
 
@@ -530,8 +415,8 @@ dsh-client-ui-custom/
 │       ├── apply.ts              # config → DOM（--dsu-*、customCss、customVars）
 │       ├── custom.module.css     # 主题 token 覆盖
 │       ├── global-ui.module.css  # 壳层全局玻璃重绘
-│       ├── appearance/           # 外观页、控制器、预览、液态玻璃面板
-│       ├── liquid-glass/         # CSS 材质 + WebGL2 引擎适配
+│       ├── appearance/           # 外观页（液态玻璃 / 配色与字体 / 动效）与防抖写入
+│       ├── liquid-glass/         # 液态玻璃材质（CSS + SVG 位移透镜）与控件引擎
 │       ├── controls/glass/       # 玻璃控件套件
 │       ├── settings/             # 快捷键页与设置行
 │       ├── usage/                # 用量页与浮层
@@ -539,8 +424,8 @@ dsh-client-ui-custom/
 │       ├── pin/                  # 悬挂动作
 │       ├── markdown/             # 用户消息 Markdown
 │       ├── marketplace/          # 插件市场
-│       └── motion/               # 动效引擎与设置页
-├── tests/                        # 299 项 vitest 测试
+│       └── motion/               # 动效引擎
+├── tests/                        # 261 项 vitest 测试
 ├── assets/                       # README 截图
 ├── scripts/build.mjs             # tsc + tsdown 构建驱动
 └── tsdown.config.ts              # 自包含打包配置
@@ -551,7 +436,7 @@ dsh-client-ui-custom/
 MIT。视觉语言与部分算法参考以下 MIT 项目，上游文件保留其原始版权与许可声明：
 
 - [LiquidGlass-Vue](https://github.com/TuDouPn/LiquidGlass-Vue)（玻璃控件与页面语汇）
-- [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)（WebGL2 引擎与 DOM 快照）
+- [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)（WebGL2 玻璃控件引擎）
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（液态玻璃视觉语言）
 - Glisse / Glass HQ liquid-glass / Liquid Glass Studio（引擎中的部分光学与动效参数）
 
@@ -561,7 +446,7 @@ MIT。视觉语言与部分算法参考以下 MIT 项目，上游文件保留其
 
 ### Overview
 
-Dsh-LiquidGlass-ui is a pure front-end appearance and productivity plugin for the DSH web client: a live appearance preview with a one-click preset gallery, a liquid-glass material with a matching glass control kit, customizable keyboard shortcuts, usage statistics, motion, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
+Dsh-LiquidGlass-ui is a pure front-end appearance and productivity plugin for the DSH web client: a liquid-glass material (the only material, with adjustable translucency) and a matching glass control kit, accent color / fonts / motion, customizable keyboard shortcuts, usage statistics, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
 
 The plugin is composed of seven **independent** feature modules: `appearance`, `shortcuts`, `usage`, `history`, `markdown`, `marketplace`, and `motion`. Use the `features` whitelist in the plugin config to choose which to install:
 
@@ -578,15 +463,20 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 
 | Module | Default |
 | --- | --- |
-| Appearance | Neutral: no wallpaper, gradient, accent, or surface-opacity override; the UI stays stock |
+| Appearance | Neutral: no accent or font override; liquid glass off; the UI stays stock |
 | Shortcuts | Send `Enter`, newline `Shift+Enter`; every other action unbound |
 | Usage | Settings page available; the overlay shortcut is unbound |
 | History | Off (`historyPosition: 'off'`) |
 | Markdown | Off (user messages keep the stock plain-text look) |
 | Marketplace | Settings page available; needs a reachable catalog source or GitHub |
-| Motion | On (conversation / sidebar / selection / new conversation / settings) |
+| Motion | On (standard: conversation / sidebar / selection / new conversation / settings) |
 
-![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
+### v1.41.4 release notes
+
+- **Appearance rebuilt as three cards**: Liquid glass, Color & typography, and Motion. Live preview, the one-click preset gallery, the background / surfaces / refinement blocks, the draft-preview model and fullscreen F2 preview are removed; every change applies live and saves automatically.
+- **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL branch, material presets and 13 knobs are gone. What remains is Translucency plus Advanced (blur / refraction / radius / shadow) and five surfaces; translucency drives both the glass fill and the surface opacity.
+- **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; the thinking orb, its nine-state showcase, per-kind toggles and switch styles are removed.
+- **Legacy config**: old appearance / material / motion keys still load but have no effect.
 
 ### v1.41.3 release notes
 
@@ -613,13 +503,13 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 
 | Module | Where | What |
 | --- | --- | --- |
-| `appearance` | Settings → Appearance | Live preview, preset gallery, background / color / surfaces / typography / refinement, liquid glass |
+| `appearance` | Settings → Appearance | Three cards: liquid glass, color & typography, motion |
 | `shortcuts` | Settings → Shortcuts | New conversation, model switch, thinking effort, send / newline gestures, usage panel, default workspace, direct model jumps |
 | `usage` | Settings → Usage; any-screen overlay | Time window and model filter, KPIs, usage trend, session ranking |
 | `history` | Settings → General; conversation edge | Floating history strip position / count, click-to-jump, pinned turns |
 | `markdown` | Settings → General; user messages | Markdown rendering for user and steering messages |
 | `marketplace` | Settings → Plugins → Marketplace | Third-party catalog, GitHub discovery, one-click install YAML |
-| `motion` | Settings → Motion | Conversation / sidebar / selection / new-conversation / settings motion and three presets |
+| `motion` | Settings → Appearance · Motion card | Conversation / sidebar / selection / new-conversation / settings motion, master switch + Standard / Soft / Vivid |
 
 ### Install
 
@@ -636,8 +526,8 @@ Option B: manually add a browser-roster row to your web profile's patch layer �
   name: '@linrx-223/dsh-LiquidGlass-ui'
   config:
     preset: 'ink-teal'        # pick a preset; any field below overrides it
-    wallpaper: '/my-wall.jpg'
-    wallpaperBlur: 14
+    liquidGlassEnabled: true
+    liquidGlassBase: 30
 ```
 
 Then restart `dsh web`. The artifacts (`lib/`) ship in the repository, so installs never need to build.
@@ -648,132 +538,31 @@ Then restart `dsh web`. The artifacts (`lib/`) ship in the repository, so instal
 
 ### Appearance (Settings → Appearance)
 
-The page is organized top to bottom:
+The page has just three cards; every change applies live and saves automatically (sliders are debounced by 240ms). There is no draft / preview / Save step:
 
-1. **Live preview** — a mini UI that follows the draft;
-2. **One-click presets** — six cards, a search field, and “Save as my preset”;
-3. **Background** — wallpaper, tone gradient, dark scrim, wallpaper tone;
-4. **Color** — accent, harmony palette, auto accent, dark accent;
-5. **Surfaces** — six opacity sliders;
-6. **Typography** — font pairings, UI / code stacks, font scale;
-7. **Refinement** — focus glow, accent scrollbar, inset vignette;
-8. **Liquid glass** — master switch, material presets, 13 knobs, surfaces, reset;
-9. **Footer** — Reset, Preview, Save (Cancel preview while previewing).
+1. **Liquid glass** — master switch, Translucency slider, Advanced (blur / refraction / radius / shadow) and Surfaces;
+2. **Color & typography** — accent color, font pairing, font scale;
+3. **Motion** — interface-motion master switch and Standard / Soft / Vivid styles.
 
-**Editing previews live**: dragging any control renders the draft onto the real UI immediately and enters preview mode (no need to press Preview first). Only `Save` writes to settings; `Cancel preview` restores the saved theme (the draft stays staged so you can keep tuning); the footer `Reset` unsets every theme field, reverting to the loader config (the neutral stock look when nothing is configured). Each parameter group also has “Reset group”, which writes that group's neutral values into the draft.
-
-> The top of the Appearance page reserves the `settings.appearance.item` slot for `ui-theme`'s theme preference. The current DSH build puts Light / Dark / System at the top of **General settings**, so the slot renders no content in this version; it does not affect this page.
-
-#### Live preview
-
-The preview is a miniature window painted in the real layer order: canvas → body surface → wallpaper → tone → gradient → dark scrim → window frame → the two columns' translucent fills. It follows the draft's wallpaper, gradient, dark scrim, wallpaper tone, surface opacities, glass level, radius / shadow, accent, fonts, and font scale. With liquid glass on, the surface alphas are also scaled by the material context.
-
-- **Random inspiration** generates a harmonious theme (accent, gradient, surfaces, and refinement) and previews it immediately. It belongs to no preset card, so no card is marked “Current”.
-- The “Preview” badge on the mini window is just a preview marker; it does not mean saved.
-- **Fullscreen preview**: the footer `Preview` closes Settings and paints the draft onto the real app; only a small “Press F2 to exit preview” pill remains. `F2` exits preview and reopens Settings on the Appearance page, where you can `Save` or `Cancel preview`.
-
-#### One-click preset gallery
-
-![Preset gallery: clicking applies instantly; the current card is marked “Current”](assets/appearance-presets.png)
-
-Six built-in presets, each a complete color and texture scheme (a preset ships no wallpaper — the gradient is the base; your own `wallpaper` still layers under it):
-
-| id | Name | Glass level | Accent | Key traits |
-| --- | --- | --- | --- | --- |
-| `ink-teal` | Ink Teal | `light` | `#1e8f7e` | jade gradient, large radius, soft shadow, focus glow |
-| `ink-blue` | Ink Blue | `light` | `#3f63d8` | deep blue gradient, medium radius, soft shadow, focus glow |
-| `dusty-rose` | Dusty Rose | `light` | `#c2788f` | dusty-rose gradient, warm and gentle |
-| `apricot-gold` | Apricot Gold | `light` | `#c0863c` | apricot-gold gradient, understated warmth |
-| `mist-gray` | Mist Gray | `frosted` | `#64728e` | slate-mist gradient, vignette, medium shadow |
-| `ink-violet` | Ink Violet | `frosted` | `#8268c4` | ink-violet gradient, vignette, medium shadow, dark accent |
-
-- Every card is a **miniature window**, not a swatch: it layers the real interface's paint order, so lightness, hue, radius, and translucency match the interface after the click. The thumbnail does not model liquid-glass blur / refraction — the live preview and the real UI show that.
-- **Click applies immediately**: clicking a card applies the preset to the whole interface and loads its values into the form below (the wallpaper clears so the gradient becomes the base). The card is tagged “Current” and painted from **the theme actually on screen**, so it keeps mirroring the draft while you tune the sliders instead of falling back to factory values.
-- `Save` persists it; `Cancel preview` reverts to the saved theme (if it exactly matches a card, “Current” returns to that card; otherwise no card is marked). If you keep tuning after entering from a card, that card stays “Current”; a theme from “Random inspiration” belongs to no card, so no card is marked.
-- **Search presets** filters shipped presets by localized name or description, and “My presets” by name.
-- **My presets**: name the look and click “Save as my preset” to store the current draft's **theme fields** (not the liquid-glass material) in settings. Saved presets join the gallery; the `✕` on a card removes it.
-- More art choices will extend `src/client/presets.ts`.
-
-#### Background
-
-| Row | Meaning |
-| --- | --- |
-| Wallpaper | URL or web-reachable path; empty disables the wallpaper |
-| Tone gradient | CSS gradient as the theme base, layered over the wallpaper (if any); empty = none |
-| Dark scrim | Scrim strength over the wallpaper in dark mode, 0–100 |
-| Wallpaper tone | `Original` / `Soft` / `Dim` / `Bright`; adds a tone layer over the wallpaper |
-
-The Appearance page currently has **no standalone glass-level selector**: `glass` comes from a preset or the profile config. See “Glass levels and blur resolution” below.
-
-#### Color
-
-- **Accent color**: color picker + hex input; the whole deepseek ramp is derived from it.
-- **Harmony palette**: neighboring / complementary / triadic shades derived from the current accent — click to pick.
-- **Auto accent from wallpaper**: samples the wallpaper's dominant color and overrides the accent. The wallpaper must allow cross-origin reads (CORS); on failure the explicit accent is kept.
-- **Dark-mode accent**: empty inherits the main accent in dark mode; set it to override there only.
-
-#### Surfaces
-
-Six 0–100 sliders: main surface, sidebar, chat column, composer, code block, and dark surface opacity.
-
-- Dark surface opacity **follows the main surface** by default; it becomes independent only after you drag it (or set `darkSurfaceOpacity` explicitly in config).
-- With liquid glass on, these percentages still apply: the material scales each surface's transparency by `100 - liquidGlassBase`, so a higher Translucency lets more through.
-
-#### Typography
-
-| id | Name | UI font | Code font |
-| --- | --- | --- | --- |
-| `default` | Default | system / theme | system / theme |
-| `harmony` | Harmony | HarmonyOS Sans SC | HarmonyOS Sans Mono |
-| `misans` | MiSans | MiSans | JetBrains Mono |
-| `lxgw` | WenKai | LXGW WenKai | LXGW WenKai Mono |
-| `source-han` | Source Han | Source Han Sans / Noto Sans SC | Fira Code |
-
-Picking a pairing writes both stacks; either stack can still be edited by hand. The stacks include CJK fallbacks, so missing faces are skipped automatically. **Font scale** is 0.9–1.1 in 0.05 steps (×1.00 = stock size).
-
-#### Refinement
-
-- **Focus glow**: adds an accent-colored ring to keyboard focus.
-- **Accent scrollbar**: tints the scrollbar with the accent.
-- **Inset vignette**: a soft inset vignette on the app root.
-
-`cornerRadius` and `surfaceShadow` are **not in this form**; they are config / preset-level knobs (presets use them, and a profile config can override them).
+The footer “Reset appearance” asks for a second click and unsets the accent, fonts, font scale and every liquid-glass field (liquid glass returns to off).
 
 #### Liquid glass
 
-![Liquid-glass block: master switch, material presets, material / edge / light knobs](assets/appearance-liquid-glass.png)
+Liquid glass is the only glass material in the plugin, rendered through one CSS / SVG path: `backdrop-filter` blur and saturation + an SVG displacement lens built from a rounded-rect SDF (dialogs, composer, sidebar, header) + a 1px specular rim + a bottom depth shadow. The background stays the stock dark one; the material never paints a wallpaper.
 
-Liquid glass swaps the selected surfaces for a glass material: backdrop blur / saturation, edge refraction, dispersion, specular rim, moving sheen, and a bottom depth shadow. **The background stays the stock dark one**; the material never paints its own wallpaper.
-
-- **Enable liquid glass**: master switch; off restores the stock look.
-- **Material presets**: apply a full set of values in one click; every value stays editable (preset changes fade over 180ms, slider drags do not).
-
-| id | Name | Characteristics |
-| --- | --- | --- |
-| `clear` | Clear | Thin and transparent: translucency 0, fill 6, blur 2, specular rim 75, sheen 45, speed 9s, radius 26, shadow 45 |
-| `frosted` | Frosted | Balanced everyday material: translucency 20, fill 10, blur 3, specular rim 60, sheen 25, speed 22s, radius 24, shadow 60 |
-| `thick` | Thick | Heavy glass: translucency 35, fill 16, blur 6, dispersion 6, specular rim 85, sheen 35, speed 16s, radius 30, shadow 80 |
-
-**Knobs** (grouped as Material / Edge / Light):
+- **Enable liquid glass**: master switch, off by default; turning it off restores the stock look.
+- **Translucency** (0–100): the only opacity slider. It derives both the glass fill (0.05–0.10) and each surface's opacity (100% → 10%); higher values let more of the content behind the glass show through.
+- **Advanced** (collapsed by default):
 
 | Key | Range | Default | Meaning |
 | --- | --- | --- | --- |
-| `liquidGlassBase` | 0–100 | 0 | Translucency: 0 keeps the stock dark base; higher values let more of the underlying content through |
-| `liquidGlassFill` | 0–60 | 10 | Opacity of the glass body itself |
-| `liquidGlassBlur` | 0–60 | 2 | Surface blur radius (the material's own blur, independent of `wallpaperBlur`) |
-| `liquidGlassSaturate` | 100–300 | 150 | How strongly the backdrop color is enriched |
-| `liquidGlassBrightness` | 80–140 | 100 | Overall lightness of the glass |
-| `liquidGlassRefractionHeight` | 0–48 | 12 | Width of the edge refraction band (`refractionHeight` in the reference library) |
-| `liquidGlassRefractionAmount` | 0–40 | 24 | How far the edge pushes the backdrop (`refractionAmount`) |
-| `liquidGlassDispersion` | 0–10 | 0 | Red/blue channel split (`chromaticAberration`) |
-| `liquidGlassRadius` | 8–40 | 24 | Glass corner radius for dialogs / menus / the composer; 24px is close to stock |
-| `liquidGlassRim` | 0–100 | 60 | Specular rim strength |
-| `liquidGlassSheen` | 0–100 | 0 | Moving sheen strength (0 = no animation) |
-| `liquidGlassSheenSpeed` | 4–30 | 22 | Seconds per sheen cycle; smaller is faster |
-| `liquidGlassShadow` | 0–100 | 60 | Shadow cast on the backdrop |
-| `liquidGlassDepth` | boolean | `true` | Depth effect: inner bottom shadow suggesting glass thickness |
+| `liquidGlassBase` | 0–100 | 0 | Translucency (see above) |
+| `liquidGlassBlur` | 0–30 | 2 | Backdrop blur radius |
+| `liquidGlassRefractionAmount` | 0–40 | 24 | Edge refraction strength (the refraction band is half of it) |
+| `liquidGlassRadius` | 8–32 | 24 | Corner radius of dialogs / menus / composer / sidebar |
+| `liquidGlassShadow` | 0–100 | 60 | Shadow strength under glass surfaces |
 
-**Surfaces** (multi-select; dialogs / menus / composer are on by default):
+- **Surfaces** (dialogs / menus / composer on by default):
 
 | Key | Default | Surface |
 | --- | --- | --- |
@@ -782,68 +571,65 @@ Liquid glass swaps the selected surfaces for a glass material: backdrop blur / s
 | `liquidGlassSurfaceComposer` | On | Composer (the conversation input card) |
 | `liquidGlassSurfaceSidebar` | Off | Sidebar |
 | `liquidGlassSurfaceHeader` | Off | Header |
-| `liquidGlassSurfaceCode` | Off | Code blocks |
 
-- **CSS edge refraction only applies to static large surfaces** (dialogs, composer, sidebar, header); menus and code blocks get the layered glass only (the WebGL engine draws each selected surface itself). Menus deliberately skip the edge lens so a bright slider behind them cannot fold into a blue band along the rim.
+- Menus and code blocks skip the edge lens: menus are small and sit directly over page rows, so the lens would fold a bright accent slider behind them into a blue band; menus keep their own fill floor so labels stay readable. Code blocks no longer offer a glass surface.
 - The sidebar material paints on a `::before` layer rather than the element: a `backdrop-filter` on the element would become the containing block for its `position: fixed` descendants and push the collapse button into the brand row.
-- **Knobs persist immediately**: unlike the theme draft, the liquid-glass switch and sliders write straight to settings; slider drags are debounced by 240ms, with CSS variables updated during the drag for smoothness. `Reset` unsets every material field (the material turns off).
-- The footer `Reset` resets theme fields only, **not** liquid glass; the material has its own Reset.
+- Legacy glass levels, the WebGL branch, material presets and the remaining knobs (`glass`, `wallpaperBlur`, `liquidGlassFill`, `liquidGlassSaturate`, `liquidGlassBrightness`, `liquidGlassRefractionHeight`, `liquidGlassDispersion`, `liquidGlassRim`, `liquidGlassSheen`, `liquidGlassSheenSpeed`, `liquidGlassDepth`, `liquidGlassSurfaceCode`, …) have no effect any more; old configs still load and are ignored.
 
-**Rendering engines**:
+#### Color & typography
 
-- With `glass: light` (the four light-glass presets) and WebGL2 available, the selected surfaces are drawn by the reference site's **WebGL2 liquid-glass engine**: real lens refraction, frost, edge dispersion, specular reflection, and shadow; one canvas per surface, sampling the live DOM backdrop.
-- If WebGL2 is unavailable, the context is lost, or the level is not `light`, it falls back to the **CSS material**: `backdrop-filter` blur / saturation / brightness + an SVG displacement lens rasterized from the rounded-rect SDF + multi-pass dispersion + a 1px specular rim + moving sheen + bottom depth shadow.
-- With the material on, the full-screen `#root` `backdrop-filter` is switched off (a second full-screen blur would erase the detail the material displaces); each surface samples its own backdrop.
+- **Accent color**: six preset swatches (Teal / Ink blue / Dusty rose / Apricot gold / Mist gray / Ink violet) + a custom picker; the whole deepseek ramp is derived from it.
+- **Font pairing**: Default / HarmonyOS / MiSans / LXGW WenKai / Source Han, switching the UI and code stacks together; pick “Custom” to edit the stacks by hand.
+- **Font scale**: 0.9–1.1 in 0.05 steps (×1.00 = stock size).
 
-#### Glass levels and blur resolution
+#### Motion
 
-`glass` is the glass level; `wallpaperBlur` is the `#root` blur radius. Resolution is fixed:
+- **Interface motion**: master switch; when off, conversations, the sidebar, the selection box, new conversations and the settings panel stop playing entrance motion.
+- **Motion style** (three presets applying the whole combination):
 
-| Level | Blur | Saturation | Vibe |
-| --- | --- | --- | --- |
-| `off` | 0px | 1.0 | opaque, no glass |
-| `light` | 6px | 1.15 | subtle glass; uses the WebGL engine when liquid glass is on |
-| `frosted` | 14px | 1.25 | strong frosted glass (default) |
-| `mica` | 22px | 1.1 | soft static texture, keeps the wallpaper's hues |
-
-1. **An explicit `wallpaperBlur` always wins**: when the raw config or a matched preset carries a number, that value is used (clamped to 0–60), regardless of the level's default radius.
-2. Without an explicit value, the radius comes from the level; saturation **always** comes from the level.
-3. A preset click resolves through the same path: a preset without `wallpaperBlur` uses its `glass` default.
-4. A radius set explicitly at the loader layer is **pinned**: a preset or config that then supplies a `glass` level does not silently rewrite the pinned radius.
-5. Liquid glass has its own `liquidGlassBlur` (the material's surface blur), independent of `wallpaperBlur`; the root blur is off while the material is on.
+| id | Name | Combination |
+| --- | --- | --- |
+| `standard` | Standard | Conversation `fade-up`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
+| `soft` | Soft | Conversation `fade`, sidebar `fade`, selection off, new conversation `fade`, settings motion off |
+| `vivid` | Vivid | Conversation `rise-scale`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
 
 #### Appearance config keys
 
-Every field is optional; explicit values always win over the preset (merge order `DEFAULTS ← preset ← config`), and numbers are clamped.
+Every field is optional; explicit values win over the preset (merge order `DEFAULTS ← preset ← config`), and numbers are clamped.
 
 | Key | Type | Default | Page | Meaning |
 | --- | --- | --- | --- | --- |
 | `preset` | string | `''` | config only | Preset id; `''` = no preset |
-| `wallpaper` | string | `''` | Background | Wallpaper URL / path; empty = off |
-| `wallpaperBlur` | number 0–60 | level default | config / preset | `#root` blur radius; explicit value overrides the level |
-| `glass` | enum | `frosted` | config / preset | `off` / `light` / `frosted` / `mica` |
-| `accent` | string | `#4176e6` | Color | Accent color; the whole ramp is derived from it |
-| `autoAccent` | boolean | `false` | Color | Derive the accent from the wallpaper |
-| `surfaceOpacity` | number 0–100 | `100` | Surfaces | Main surface opacity |
-| `sidebarOpacity` | number 0–100 | `100` | Surfaces | Sidebar opacity |
-| `chatSurfaceOpacity` | number 0–100 | `100` | Surfaces | Chat column opacity (via `--dsw-chat-surface`) |
-| `inputOpacity` | number 0–100 | `100` | Surfaces | Composer opacity |
-| `codeBlockOpacity` | number 0–100 | `100` | Surfaces | Code block / inline code opacity |
-| `darkSurfaceOpacity` | number 0–100 | follows `surfaceOpacity` | Surfaces | Dark-mode surface opacity |
-| `gradient` | string | `''` | Background | Light-theme gradient over the wallpaper; empty = none |
-| `darkScrim` | number 0–100 | `0` | Background | Dark-mode wallpaper scrim strength |
-| `fontFamily` | string | `''` | Typography | UI font stack; empty = theme default |
-| `codeFontFamily` | string | `''` | Typography | Code font stack; empty = theme default |
-| `fontScale` | number 0.9–1.1 | `1` | Typography | Whole-UI font scale, 0.05 steps |
-| `scrollbarAccent` | boolean | `false` | Refinement | Tint the scrollbar with the accent |
-| `vignette` | boolean | `false` | Refinement | Inset vignette on the app root |
-| `cornerRadius` | enum | `inherit` | config / preset | `inherit` / `sm` / `md` / `lg` / `xl` |
-| `surfaceShadow` | enum | `inherit` | config / preset | `inherit` / `none` / `soft` / `medium` / `strong` |
-| `focusGlow` | enum | `inherit` | Refinement | `inherit` / `on` |
-| `wallpaperTone` | enum | `inherit` | Background | `inherit` / `soft` / `dim` / `bright` |
-| `darkAccent` | string | `''` | Color | Dark-mode accent; empty = follow the main accent |
+| `accent` | string | `#4176e6` | Color & typography | Accent color; the whole ramp is derived from it |
+| `fontFamily` | string | `''` | Color & typography | UI font stack; empty = theme default |
+| `codeFontFamily` | string | `''` | Color & typography | Code font stack; empty = theme default |
+| `fontScale` | number 0.9–1.1 | `1` | Color & typography | Whole-UI font scale, 0.05 steps |
+| `liquidGlassEnabled` | boolean | `false` | Liquid glass | Material master switch |
+| `liquidGlassBase` | number 0–100 | `0` | Liquid glass | Translucency |
+| `liquidGlassBlur` | number 0–30 | `2` | Liquid glass · Advanced | Backdrop blur radius |
+| `liquidGlassRefractionAmount` | number 0–40 | `24` | Liquid glass · Advanced | Edge refraction strength |
+| `liquidGlassRadius` | number 8–32 | `24` | Liquid glass · Advanced | Glass corner radius |
+| `liquidGlassShadow` | number 0–100 | `60` | Liquid glass · Advanced | Shadow strength |
+| `liquidGlassSurfaceDialog` | boolean | `true` | Liquid glass | Dialogs |
+| `liquidGlassSurfaceMenu` | boolean | `true` | Liquid glass | Menus |
+| `liquidGlassSurfaceComposer` | boolean | `true` | Liquid glass | Composer |
+| `liquidGlassSurfaceSidebar` | boolean | `false` | Liquid glass | Sidebar |
+| `liquidGlassSurfaceHeader` | boolean | `false` | Liquid glass | Header |
+| `motionEnabled` | boolean | `true` | Motion | Interface-motion master switch |
+| `motionStyle` / `sidebarMotionStyle` / `newChatMotionStyle` / `sidebarMotionEnabled` / `selectionMotionEnabled` / `newChatMotionEnabled` / `settingsMotionEnabled` | — | Standard preset | Motion (written by a style) | Underlying fields of the three styles |
 | `customCss` | string | `''` | config only | Raw custom CSS appended verbatim (escape hatch) |
 | `customVars` | object | `{}` | config only | Extra CSS custom properties on `<html>` (escape hatch) |
+
+Built-in presets (accent color and name only):
+
+| id | Name | Accent |
+| --- | --- | --- |
+| `ink-teal` | Teal | `#1e8f7e` |
+| `ink-blue` | Ink blue | `#3f63d8` |
+| `dusty-rose` | Dusty rose | `#c2788f` |
+| `apricot-gold` | Apricot gold | `#c0863c` |
+| `mist-gray` | Mist gray | `#64728e` |
+| `ink-violet` | Ink violet | `#8268c4` |
 
 Full example:
 
@@ -853,14 +639,7 @@ Full example:
   config:
     features: [appearance, shortcuts, usage, history, markdown, motion, marketplace]
     preset: 'ink-teal'
-    wallpaper: 'https://example.com/wall.jpg'
-    glass: 'light'             # or an explicit wallpaperBlur: 8
-    autoAccent: true
-    chatSurfaceOpacity: 70
-    motionStyle: 'fade-up'
-    historyPosition: 'right'
-    historyLimit: 10
-    renderUserMarkdown: true
+    accent: '#1e8f7e'
     liquidGlassEnabled: true
     liquidGlassBase: 30
     liquidGlassSurfaceSidebar: true
@@ -870,7 +649,7 @@ Full example:
       '--my-accent-soft': 'rgb(255 127 178 / 0.3)'
 ```
 
-The remaining keys (shortcuts, history, motion, marketplace, …) are listed in their sections below.
+The remaining keys (shortcuts, history, motion, marketplace, …) are listed in their sections below. Legacy appearance keys (`wallpaper`, `gradient`, `darkScrim`, `glass`, the `*Opacity` family, `autoAccent`, `darkAccent`, `wallpaperTone`, `cornerRadius`, `surfaceShadow`, `focusGlow`, `scrollbarAccent`, `vignette`, `switchStyle`, `thinkingOrbEnabled`, …) may stay in the config but no longer have any effect.
 
 ---
 
@@ -941,33 +720,27 @@ The panel can also be popped up from any screen with a shortcut (unbound by defa
 
 ---
 
-### Motion (Settings → Motion)
+### Motion
 
-![Motion page: three presets and per-kind toggles / styles](assets/motion.png)
+Motion no longer has its own settings page; it lives in the **Motion** card on Settings → Appearance: one interface-motion master switch plus Standard / Soft / Vivid styles. The switch and style live in the `ui-custom` settings namespace and apply immediately.
 
-Apple-style entrance motion for the web client's surfaces. Every kind has its **own toggle and style picker**, independent of the others, and a one-click preset applies the whole combination. Toggles and styles live in the `ui-custom` settings namespace and apply immediately.
-
-**Three one-click presets**:
+**Three styles**:
 
 | id | Name | Combination |
 | --- | --- | --- |
-| `fluid` | Fluid | Conversation `rise-scale`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
-| `elegant` | Elegant | Conversation `blur-in`, sidebar `fade`, selection on, new conversation `bloom`, settings motion on |
-| `minimal` | Minimal | Conversation `fade`, sidebar `fade`, selection off, new conversation `fade`, settings motion off |
+| `standard` | Standard | Conversation `fade-up`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
+| `soft` | Soft | Conversation `fade`, sidebar `fade`, selection off, new conversation `fade`, settings motion off |
+| `vivid` | Vivid | Conversation `rise-scale`, sidebar `slide-left`, selection on, new conversation `reveal`, settings motion on |
 
-**Conversation entrance motion**: messages cascade in row by row when a conversation loads or switches instead of popping in at once; it replays on every switch. Six styles: `fade-up` (default), `fade`, `rise-scale`, `slide-in`, `blur-in`, `scale-in`.
+They drive five kinds of motion:
 
-**Sidebar motion**: the session tree cascades in on web load, and workspace rows fade in when their group expands. Four styles: `slide-left` (default), `fade`, `expand`, `slide-down`.
+- **Conversation entrance**: messages cascade in row by row when a conversation loads or switches (standard `fade-up` / soft `fade` / vivid `rise-scale`).
+- **Sidebar**: the session tree cascades in and workspace rows appear on expand (standard and vivid `slide-left`, soft `fade`).
+- **Selection box**: switching conversations traces a persistent selection box on the active row (off in Soft).
+- **New conversation**: the welcome screen and composer arrive softly (standard and vivid `reveal`, soft `fade`).
+- **Settings panel**: expands from the lower-left and contracts on close; nav highlight and page content fade in (off in Soft).
 
-**Selection box**: switching conversations traces a **persistent selection box** on the active row; turning it off removes it entirely.
-
-**New-conversation motion**: a brand-new conversation's welcome dialog and composer arrive softly. Four large-surface styles: `reveal` (default), `fade`, `bloom`, `zoom`.
-
-**Settings motion**: the settings dialog expands from the lower-left and contracts on close; nav highlight and page content fade in on switch. It can be turned off on its own, in which case the panel appears and disappears instantly.
-
-All motion respects the system “reduce motion” preference (`prefers-reduced-motion`), degrading to a short cross-fade when enabled.
-
-> The legacy three switch appearances (`switchStyle: standard` / `rocker` / `bloom`) are superseded by one glass switch. Old configs still load (`ink` normalizes to `standard`), but the Motion page no longer offers a style row.
+Turning off the interface-motion master switch stops all five. All motion respects the system “reduce motion” preference (`prefers-reduced-motion`), degrading to a short cross-fade when enabled. Legacy per-kind toggle fields still load, but only the `motionEnabled` master switch and the three styles control motion; old preset ids (`fluid` / `elegant` / `minimal`) are no longer recognized.
 
 ---
 
@@ -1020,12 +793,11 @@ New rows under Settings → General:
 - **DSH 0.2.2 host**: 0.2.x no longer exposes `settingsScope`; the plugin vendors `settings-scope.ts`, reads/writes through `remote.settings`, and implements batch writes, unset, optimistic updates, and rollback.
 - **DSH 0.1.2+ client bundle compatibility**: the client bundle no longer `require`s `@deepseek-ai/dsh-client-runtime/client`; an equivalent snapshot store is vendored (`snapshot-store.ts`), behavior unchanged.
 - Changes to a profile's `cordis.patch.yml` need a `dsh web` restart; the plugin's own settings pages apply immediately without a restart.
-- The wallpaper must be reachable by the browser (under the web static root, or an external URL); `autoAccent` additionally needs CORS-readable wallpapers.
 - The whole theme override set is gated behind `html[data-dsu-active='1']`; a fully neutral config removes the gate, leaving the UI byte-for-byte stock.
 - The global UI layer (`global-ui.module.css`) changes surface properties only (radius, background, inset border, shadow, transition) — never height / padding — to avoid layout jumps. Host class names use attribute substring selectors because CSS Modules hash bare class names.
-- Do not add `box-shadow` to liquid-glass engine surfaces; engine rules override it. Use the engine's own shadow variable for elevation.
-- Light glass (`glass: light`) needs WebGL2; when unavailable or the context is lost, it falls back to the CSS material, and the UI does not disappear.
-- The legacy `switchStyle` config still loads (`ink` normalizes to `standard`), but the UI uses one glass switch.
+- Do not add `box-shadow` to liquid-glass surfaces; the material rules override it. Tune the Shadow knob instead.
+- Liquid-glass surfaces render through CSS + an SVG displacement lens and do not need WebGL; WebGL is only used by the glass controls (switch / slider / select / checkbox) and falls back to CSS styling when unavailable.
+- Legacy `switchStyle`, `thinkingOrbEnabled` and old material keys still load but have no effect; the glass switch is the only style.
 - The marketplace depends on the network and a catalog source; a missing or unreachable default source shows a diagnosable “Catalog failed to load”.
 
 ---
@@ -1035,7 +807,7 @@ New rows under Settings → General:
 ```bash
 pnpm install
 pnpm build      # tsc refreshes lib/types declarations + tsdown bundles lib/
-pnpm test       # vitest: 299 tests across 21 files
+pnpm test       # vitest: 261 tests across 24 files
 pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era skew)
 ```
 
@@ -1043,7 +815,7 @@ pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era sk
 - The client artifact must be a **single file**, `lib/client.js`. Dynamic `import()` chunks (e.g. `usage-overlay-*.js`) are not loaded by the plugin loader.
 - Keep the CSS Module build at `minifyWhitespace + minifySyntax`; do not switch back to `minify: true`, or class names collapse to `e` / `i` and collide across files.
 - pnpm `file:` dependencies are copies, not symlinks: after a rebuild, sync `lib/client.js`, `lib/client.js.map`, and `lib/index.js` into the profile's `node_modules/@linrx-223/dsh-LiquidGlass-ui/lib/`.
-- Every screenshot in this README comes from the current build (DSH 0.2.2 desktop, dark theme, 1280×822 viewport, 1.5× DPR); no old screenshots were reused. The preset-gallery shot is in preview mode to show the “Current” marker and instant apply.
+- The Appearance page and Motion card were redesigned, so their old screenshots (live preview, preset gallery, liquid-glass panel, motion page) were removed from the repository. The Shortcuts / Usage / General settings screenshots come from the previous build (DSH 0.2.2 desktop, dark theme, 1280×822 viewport, 1.5× DPR).
 
 ---
 
@@ -1051,11 +823,9 @@ pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era sk
 
 - The browser half first resolves `preset` (`presets.ts`), merges `DEFAULTS ← preset ← config` and clamps every field (`config.ts`), then writes the `--dsu-*` custom properties onto `<html>` (`apply.ts`). The runner passes the roster row's `config` to `apply(ctx, config)` as the second argument.
 - The stylesheet (`custom.module.css`) consumes these variables and re-declares the theme tokens on `body` / `body[data-ds-dark-theme]` with selectors that out-specify the theme sheets, so the plugin always wins the cascade — no plugin or shell source is modified.
-- Frosted glass adds `backdrop-filter` to `#root`, and translucent surfaces show the wallpaper through it. With liquid glass on, that `#root` layer is switched off (the material samples the backdrop per surface), and the material scales each surface opacity by `100 - liquidGlassBase`.
-- The preset thumbnails and the mini preview share one pure paint model (`preset-preview.ts`): it turns a `CustomThemeConfig` into `--pv-*` custom properties and the stylesheets paint the real layer stack from them, so a preview cannot disagree with the interface after the click.
-- Liquid glass is two layers: `liquid-glass.ts` owns the CSS material (SVG displacement lens, specular rim, sheen, depth shadow) and level resolution; `webgl-layer.ts` is the DSH adapter for the reference site's WebGL2 engine (one canvas per surface, sampling the live DOM backdrop). When WebGL2 is unavailable, the CSS material takes over.
-- The glass control kit (`controls/glass/`) and the global UI layer (`global-ui.module.css`) extend the reference glass language across the shell: switch, slider, input / search, select / dropdown, button, card, badge, segmented control, accordion, multi-select checkbox, and toast. Controls are sized to DSH's 32px standard height.
-- The settings scope (`settings-scope.ts`) performs optimistic writes over `remote.settings`: revision checks, rollback on rejection, batch writes, and unset. The Appearance draft preview never writes settings; only `Save` persists.
+- Liquid glass has one rendering path: `liquid-glass.ts` writes the `--dsu-lg-*` variables and rasterises a rounded-rect SDF displacement map for `feDisplacementMap` edge refraction; `custom.module.css` turns on `backdrop-filter` blur / saturation, the specular rim and the depth shadow per surface under `html[data-dsu-lg='1']`. Translucency drives both `--dsu-lg-fill` and `--dsu-surface-alpha`.
+- The glass control kit (`controls/glass/`) and the global UI layer (`global-ui.module.css`) extend the reference glass language across the shell: switch, slider, input / search, select / dropdown, button, card, badge, segmented control, multi-select checkbox, and toast. Controls are sized to DSH's 32px standard height. The controls' own lens drawing uses the WebGL2 engine in `liquid-glass/upstream/` and falls back to CSS when unavailable.
+- The settings scope (`settings-scope.ts`) performs optimistic writes over `remote.settings`: revision checks, rollback on rejection, batch writes, and unset; legacy fields are filtered before entering the explicit layer. Appearance sliders use `useDebouncedWrites` to update a local draft and CSS variables first, then write to settings after a 240ms debounce, rolling back with a notice if the write is rejected.
 - Shortcuts dispatch from one capture-phase document listener: standard actions first, then one-to-one model shortcuts; combos without `Mod` are skipped while an editable element is focused. The composer's send / newline gestures are remapped on Enter by `composer.ts`.
 - Feature registration waits for the settings scope's first snapshot (the loader config arrives asynchronously), then registers each feature's dictionaries, pages, rows, and DOM effects according to the `features` whitelist.
 
@@ -1074,8 +844,8 @@ dsh-client-ui-custom/
 │       ├── apply.ts              # config → DOM (--dsu-*, customCss, customVars)
 │       ├── custom.module.css     # theme token overrides
 │       ├── global-ui.module.css  # shell-wide glass re-skin
-│       ├── appearance/           # appearance page, controller, preview, liquid-glass panel
-│       ├── liquid-glass/         # CSS material + WebGL2 engine adapter
+│       ├── appearance/           # appearance page (liquid glass / color & type / motion) and debounced writes
+│       ├── liquid-glass/         # liquid-glass material (CSS + SVG displacement lens) and control engine
 │       ├── controls/glass/       # glass control kit
 │       ├── settings/             # shortcuts page and rows
 │       ├── usage/                # usage page and overlay
@@ -1083,8 +853,8 @@ dsh-client-ui-custom/
 │       ├── pin/                  # pin action
 │       ├── markdown/             # user-message Markdown
 │       ├── marketplace/          # marketplace tab
-│       └── motion/               # motion engine and settings page
-├── tests/                        # 339 vitest tests
+│       └── motion/               # motion engine
+├── tests/                        # 261 vitest tests
 ├── assets/                       # README screenshots
 ├── scripts/build.mjs             # tsc + tsdown build driver
 └── tsdown.config.ts              # self-contained bundle config
@@ -1095,6 +865,6 @@ dsh-client-ui-custom/
 MIT. The visual language and parts of the algorithms reference these MIT projects; upstream files retain their original copyright and license notices:
 
 - [LiquidGlass-Vue](https://github.com/TuDouPn/LiquidGlass-Vue) (glass controls and page language)
-- [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (WebGL2 engine and DOM snapshot)
+- [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (WebGL2 glass control engine)
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (liquid-glass visual language)
 - Glisse / Glass HQ liquid-glass / Liquid Glass Studio (some optics and motion constants in the engine)

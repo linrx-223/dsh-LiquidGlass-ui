@@ -8,13 +8,15 @@ export interface LiquidGlassPanelProps {
     setLiquid: (field: string, value: boolean | number) => Promise<unknown> | void;
     /** Preview one material field without persisting it. */
     previewLiquid: (field: string, value: boolean | number) => void;
-    /** Reset every material field to its default (material switches off). */
-    resetLiquid: () => Promise<unknown> | void;
-    /** Apply one material preset bundle. */
-    applyLiquidPreset: (presetId: string) => Promise<unknown> | void;
+    /** False while the settings document is read-only. */
+    writable: boolean;
+    /** Called after each write settles (false = rejected). */
+    onResult: (ok: boolean) => void;
+    /** Incremented by the page reset to cancel staged drafts/timers. */
+    resetSignal?: number;
     /** The appearance section's translator. */
     t: (key: LiquidGlassKey) => string;
 }
-/** Render the liquid-glass settings block. */
-export declare function LiquidGlassPanel({ liquid, setLiquid, previewLiquid, resetLiquid, applyLiquidPreset, t, }: LiquidGlassPanelProps): import("react").JSX.Element;
+/** Render the liquid-glass settings card. */
+export declare function LiquidGlassPanel({ liquid, setLiquid, previewLiquid, writable, onResult, resetSignal, t, }: LiquidGlassPanelProps): import("react").JSX.Element;
 //# sourceMappingURL=LiquidGlassPanel.d.ts.map

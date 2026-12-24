@@ -7,30 +7,21 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import {
   DEFAULT_HISTORY_LIMIT, DEFAULT_HISTORY_POSITION, DEFAULT_MOTION_STYLE, DEFAULT_NEW_CHAT_MOTION_STYLE,
-  DEFAULT_SIDEBAR_MOTION_STYLE, DEFAULT_SWITCH_STYLE, FEATURES, HISTORY_POSITIONS,
-  MOTION_STYLES, NEW_CHAT_MOTION_STYLES, SIDEBAR_MOTION_STYLES, SWITCH_STYLES,
+  DEFAULT_SIDEBAR_MOTION_STYLE, FEATURES, HISTORY_POSITIONS,
+  MOTION_STYLES, NEW_CHAT_MOTION_STYLES, SIDEBAR_MOTION_STYLES,
 } from './shared.ts'
 import type { ShortcutConfig } from './client/config.ts'
 import type {
-  HistoryPosition, MotionStyle, NewChatMotionStyle, PluginFeature, SidebarMotionStyle, SwitchStyle, ThemeSection,
+  HistoryPosition, MotionStyle, NewChatMotionStyle, PluginFeature, SidebarMotionStyle, ThemeSection,
 } from './shared.ts'
 
-/** Liquid-glass material fields (设置 → 动效). Defaults live in the shared
+/** Liquid-glass material fields (设置 → 外观). Defaults live in the shared
  * material contract so the client normalizer and the host schema agree. */
 const LiquidGlassSchema = {
   liquidGlassEnabled: z.boolean().default(false),
-  liquidGlassDepth: z.boolean().default(true),
   liquidGlassBase: z.number().default(0),
-  liquidGlassFill: z.number().default(10),
   liquidGlassBlur: z.number().default(2),
-  liquidGlassSaturate: z.number().default(150),
-  liquidGlassBrightness: z.number().default(100),
-  liquidGlassRefractionHeight: z.number().default(12),
   liquidGlassRefractionAmount: z.number().default(24),
-  liquidGlassDispersion: z.number().default(0),
-  liquidGlassRim: z.number().default(60),
-  liquidGlassSheen: z.number().default(0),
-  liquidGlassSheenSpeed: z.number().default(22),
   liquidGlassRadius: z.number().default(24),
   liquidGlassShadow: z.number().default(60),
   liquidGlassSurfaceDialog: z.boolean().default(true),
@@ -38,12 +29,12 @@ const LiquidGlassSchema = {
   liquidGlassSurfaceComposer: z.boolean().default(true),
   liquidGlassSurfaceSidebar: z.boolean().default(false),
   liquidGlassSurfaceHeader: z.boolean().default(false),
-  liquidGlassSurfaceCode: z.boolean().default(false),
 }
 
 /** The full ui-custom section schema (schemastery defaults = the plugin's neutral defaults). */
 const UiCustomSectionSchema = z.object({
-  // theme
+  // legacy theme keys kept so old profile documents still load; the client
+  // ignores them (the appearance page only edits accent + fonts + material).
   wallpaper: z.string().default(''),
   glass: z.string().default('frosted'),
   accent: z.string().default('#4176e6'),
@@ -67,7 +58,7 @@ const UiCustomSectionSchema = z.object({
   focusGlow: z.string().default('inherit'),
   wallpaperTone: z.string().default('inherit'),
   darkAccent: z.string().default(''),
-  // user's own presets: id → JSON string of { name, config }
+  // legacy user presets: id → JSON string of { name, config }
   myPresets: z.dict(z.string()).default({}),
   // render the user's own messages as Markdown (General-settings toggle)
   renderUserMarkdown: z.boolean().default(false),
@@ -80,12 +71,7 @@ const UiCustomSectionSchema = z.object({
   newChatMotionEnabled: z.boolean().default(true),
   newChatMotionStyle: z.union([...NEW_CHAT_MOTION_STYLES]).default(DEFAULT_NEW_CHAT_MOTION_STYLE),
   settingsMotionEnabled: z.boolean().default(true),
-  // thinking orb: particle status icon replacing the stock running indicator
-  thinkingOrbEnabled: z.boolean().default(true),
-  // settings-page switch appearance (standard / rocker / bloom; legacy `ink`
-  // is still accepted by the schema so an old profile keeps loading)
-  switchStyle: z.union([...SWITCH_STYLES, 'ink']).default(DEFAULT_SWITCH_STYLE),
-  // liquid glass material (设置 → 动效)
+  // liquid glass material (设置 → 外观)
   ...LiquidGlassSchema,
   // shortcuts
   newConversation: z.string().default(''),
@@ -164,8 +150,6 @@ interface UiCustomConfig extends Partial<ThemeSection> {
   newChatMotionStyle?: NewChatMotionStyle
   /** Settings-panel motion (dialog expansion, nav highlight, page switch), default true. */
   settingsMotionEnabled?: boolean
-  /** Settings-page switch appearance (default 'standard'; see SWITCH_STYLES). */
-  switchStyle?: SwitchStyle
   /**
    * Marketplace catalog source(s): raw manifest JSON URL(s) and/or GitHub
    * repo URL(s), comma/newline separated. Seeded into the settings namespace

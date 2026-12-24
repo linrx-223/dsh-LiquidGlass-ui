@@ -1,325 +1,183 @@
-// @vitest-environment jsdom
+// @vitest-environment node
 /**
- * ui-custom config pipeline: preset resolution, DEFAULTS ← preset ← explicit
- * merge order, field coercion/clamping, and the dark-surface alpha fallback.
- * Pure logic — no DOM mutation is exercised here (apply.ts owns that).
+ * Theme config model: accent presets, font presets, normalization pipeline,
+ * feature whitelist. Legacy fields (glass levels, wallpaper, surface opacity,
+ * material presets) must not survive normalization.
  */
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULTS, hasExplicitBlur, normalizeConfig, resolveFeatures, resolveGlass, SHORTCUT_DEFAULTS,
-  SURFACE_SHADOW_RECIPE, surfaceShadowCss,
+  CONFIG_KEYS, DEFAULTS, SHORTCUT_DEFAULTS, clampNumber, cleanString, normalizeConfig, normalizeShortcuts, resolveFeatures,
 } from '../src/client/config.ts'
 import { PRESETS, PRESET_MAP, resolvePreset } from '../src/client/presets.ts'
 import { FONT_PRESETS, FONT_PRESET_MAP, resolveFontPreset } from '../src/client/font-presets.ts'
-import { randomInspirationConfig } from '../src/client/color.ts'
 import { FEATURES } from '../src/shared.ts'
 
 describe('presets', () => {
-  it('registers the shipped presets with unique ids', () => {
-    const ids = PRESETS.map((preset) => preset.id)
-    expect(new Set(ids).size).toBe(ids.length)
+  it('registers the shipped accent presets with unique ids and hex accents', () => {
+    expect(PRESETS).toHaveLength(6)
+    expect(new Set(PRESETS.map(preset => preset.id)).size).toBe(6)
     for (const preset of PRESETS) {
+      expect(preset.accent, preset.id).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(preset.config).toEqual({ accent: preset.accent })
       expect(PRESET_MAP.get(preset.id)).toBe(preset)
-      expect(preset.nameKey.startsWith(`preset.${preset.id}.`)).toBe(true)
-      expect(preset.nameKey.endsWith('.name')).toBe(true)
-      expect(preset.descriptionKey.endsWith('.desc')).toBe(true)
     }
   })
 
   it('resolves known presets and rejects unknown/empty ids', () => {
-    expect(resolvePreset('ink-teal')?.accent).toBe('#1e8f7e')
-    expect(resolvePreset('apricot-gold')?.surfaceOpacity).toBe(42)
-    expect(resolvePreset('nope')).toBeUndefined()
+    expect(resolvePreset('ink-teal')).toEqual({ accent: '#1e8f7e' })
     expect(resolvePreset('')).toBeUndefined()
+    expect(resolvePreset('nope')).toBeUndefined()
     expect(resolvePreset(undefined)).toBeUndefined()
-  })
-
-  it('ships only generic color-scheme presets (no personal looks)', () => {
-    for (const id of ['ink-teal', 'ink-blue', 'dusty-rose', 'apricot-gold', 'mist-gray', 'ink-violet']) {
-      expect(PRESET_MAP.has(id), `missing preset ${id}`).toBe(true)
-    }
-    // Personal presets must never ship with the plugin.
-    for (const id of ['miku']) {
-      expect(PRESET_MAP.has(id), `personal preset ${id} must not ship`).toBe(false)
-    }
-    // Presets are pure color-gradient themes: no shipped wallpapers, every one
-    // carries its own gradient as the background identity.
-    for (const preset of PRESETS) {
-      expect(preset.config.glass).toBeDefined()
-      expect(preset.config.wallpaper).toBe('')
-      expect(preset.config.gradient).toBeTruthy()
-    }
-  })
-})
-
-describe('surfaceShadowCss', () => {
-  it('emits every level recipe at full size', () => {
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.none)).toBe('none')
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.soft)).toBe('0 8px 24px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 10%, transparent)')
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.medium)).toBe('0 14px 36px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 16%, transparent)')
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.strong)).toBe('0 24px 56px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 26%, transparent)')
-  })
-
-  it('scales the geometry for a preview and keeps the ink', () => {
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.medium, 0.25)).toBe('0 3.5px 9px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 16%, transparent)')
-    expect(surfaceShadowCss(SURFACE_SHADOW_RECIPE.none, 0.25)).toBe('none')
-  })
-})
-
-describe('resolveGlass', () => {
-  it('maps levels to blur + saturation', () => {
-    expect(resolveGlass({ glass: 'off' })).toEqual({ blur: 0, saturate: 1 })
-    expect(resolveGlass({ glass: 'light' })).toEqual({ blur: 6, saturate: 1.15 })
-    expect(resolveGlass({ glass: 'frosted' })).toEqual({ blur: 14, saturate: 1.25 })
-    expect(resolveGlass({ glass: 'mica' })).toEqual({ blur: 22, saturate: 1.1 })
-  })
-
-  it('lets an explicit wallpaperBlur win over the glass level', () => {
-    expect(resolveGlass({ glass: 'mica', wallpaperBlur: 8 })).toEqual({ blur: 8, saturate: 1.1 })
-    expect(resolveGlass({ glass: 'off', wallpaperBlur: 30 })).toEqual({ blur: 30, saturate: 1 })
-  })
-
-  it('clamps explicit blur and falls back on unknown levels', () => {
-    expect(resolveGlass({ glass: 'banana' as never, wallpaperBlur: 99 })).toEqual({ blur: 60, saturate: 1.25 })
-    expect(resolveGlass({ wallpaperBlur: -3 })).toEqual({ blur: 0, saturate: 1.25 })
   })
 })
 
 describe('normalizeConfig', () => {
-  it('returns defaults when nothing is provided', () => {
+  it('returns neutral defaults when nothing is provided', () => {
     const config = normalizeConfig(undefined, undefined)
-    // Normalized config carries every knob, including the derived
-    // darkSurfaceOpacity (defaults to surfaceOpacity), so compare subset-wise.
-    expect(config).toMatchObject(DEFAULTS)
-    expect(config.darkSurfaceOpacity).toBe(DEFAULTS.surfaceOpacity)
+    expect(config).toEqual(DEFAULTS)
+    expect(config.accent).toBe('#4176e6')
+    expect(config.fontFamily).toBe('')
+    expect(config.codeFontFamily).toBe('')
+    expect(config.fontScale).toBe(1)
+    expect(config.liquidGlassEnabled).toBe(false)
+    expect(config.liquidGlassBase).toBe(0)
+    expect(config.shortcuts).toEqual(SHORTCUT_DEFAULTS)
   })
 
   it('merges preset under explicit config (explicit wins)', () => {
-    const config = normalizeConfig(
-      { accent: '#123456', surfaceOpacity: 71 },
-      resolvePreset('apricot-gold'),
-    )
-    expect(config.accent).toBe('#123456')
-    expect(config.surfaceOpacity).toBe(71)
-    // Unset explicit fields come from the preset.
-    expect(config.inputOpacity).toBe(72) // apricot-gold preset value
-  })
-
-  it('clamps percentages into 0–100 and falls back on garbage', () => {
-    const config = normalizeConfig(
-      { surfaceOpacity: 150, sidebarOpacity: -5, inputOpacity: 'oops' as unknown as number },
-      undefined,
-    )
-    expect(config.surfaceOpacity).toBe(100)
-    expect(config.sidebarOpacity).toBe(0)
-    expect(config.inputOpacity).toBe(DEFAULTS.inputOpacity)
-  })
-
-  it('falls the dark surface opacity back to the surface opacity', () => {
-    expect(normalizeConfig({ surfaceOpacity: 40 }, undefined).darkSurfaceOpacity).toBe(40)
-    expect(normalizeConfig({ surfaceOpacity: 40, darkSurfaceOpacity: 25 }, undefined).darkSurfaceOpacity).toBe(25)
-  })
-
-  it('keeps gradient/customCss as strings and customVars as a string map', () => {
-    const config = normalizeConfig(
-      {
-        gradient: '',
-        customCss: 'body { color: red; }',
-        customVars: { '--my-var': '12px', '--num': '4', bad: null as unknown as string },
-      },
-      undefined,
-    )
-    expect(config.gradient).toBe('')
-    expect(config.customCss).toBe('body { color: red; }')
-    expect(config.customVars['--my-var']).toBe('12px')
-    expect(config.customVars['--num']).toBe('4')
-    expect(config.customVars['bad']).toBeUndefined()
-  })
-
-  it('normalizes glass level and resolves the effective blur', () => {
-    expect(normalizeConfig({ glass: 'mica' }, undefined).wallpaperBlur).toBe(22)
-    expect(normalizeConfig({ glass: 'off' }, undefined).wallpaperBlur).toBe(0)
-    // Explicit blur still wins inside normalization.
-    expect(normalizeConfig({ glass: 'light', wallpaperBlur: 30 }, undefined).wallpaperBlur).toBe(30)
-    // Unknown glass falls back to the default level.
-    expect(normalizeConfig({ glass: 'banana' as never }, undefined).glass).toBe('frosted')
-  })
-
-  it("lets a preset's glass level reach the blur radius", () => {
-    // DEFAULTS ← preset: the preset layer is merged field by field, so its
-    // level must resolve the radius exactly like a raw level does.
-    expect(normalizeConfig(undefined, resolvePreset('ink-teal')).wallpaperBlur).toBe(6)
-    expect(normalizeConfig(undefined, resolvePreset('ink-violet')).wallpaperBlur).toBe(14)
-    // The raw layer still outranks the preset, level and radius alike.
-    expect(normalizeConfig({ glass: 'mica' }, resolvePreset('ink-teal')).wallpaperBlur).toBe(22)
-    expect(normalizeConfig({ wallpaperBlur: 8 }, resolvePreset('ink-teal')).wallpaperBlur).toBe(8)
-    // A radius the preset sets explicitly is kept unless the raw layer sets one.
-    expect(normalizeConfig({}, { wallpaperBlur: 12, glass: 'light' }).wallpaperBlur).toBe(12)
-    expect(normalizeConfig({ wallpaperBlur: 5 }, { wallpaperBlur: 12, glass: 'light' }).wallpaperBlur).toBe(5)
-  })
-
-  it('reports whether the loader layers pin the blur radius', () => {
-    expect(hasExplicitBlur(undefined, undefined)).toBe(false)
-    expect(hasExplicitBlur({ glass: 'mica' }, undefined)).toBe(false)
-    expect(hasExplicitBlur({ wallpaperBlur: 8 }, undefined)).toBe(true)
-    expect(hasExplicitBlur(undefined, resolvePreset('ink-teal'))).toBe(false)
-    expect(hasExplicitBlur({}, { wallpaperBlur: 12 })).toBe(true)
-  })
-
-  it('keeps autoAccent a boolean, defaulting to false', () => {
-    expect(normalizeConfig(undefined, undefined).autoAccent).toBe(false)
-    expect(normalizeConfig({ autoAccent: true }, undefined).autoAccent).toBe(true)
-    expect(normalizeConfig({ autoAccent: 'yes' as unknown as boolean }, undefined).autoAccent).toBe(false)
-  })
-
-  it('normalizes the shortcuts config (trimmed strings, unknown dropped, missing → defaults)', () => {
-    expect(normalizeConfig(undefined, undefined).shortcuts).toEqual(SHORTCUT_DEFAULTS)
-    const config = normalizeConfig({
-      shortcuts: {
-        newConversation: ' Mod+Alt+N ',
-        switchModel: 42 as unknown as string,
-        cycleThinking: '',
-        sendMessage: 'Enter',
-        newline: 'Shift+Enter',
-        usagePanel: 'Mod+Alt+U',
-        defaultWorkspace: '',
-        modelShortcuts: [],
-      },
-    }, undefined)
-    expect(config.shortcuts).toEqual({
-      newConversation: 'Mod+Alt+N', switchModel: '', cycleThinking: '',
-      sendMessage: 'Enter', newline: 'Shift+Enter', usagePanel: 'Mod+Alt+U',
-      defaultWorkspace: '', modelShortcuts: [],
-    })
-  })
-
-  it('normalizes defaultWorkspace and the one-to-one model shortcuts', () => {
-    const config = normalizeConfig({
-      shortcuts: {
-        newConversation: '',
-        switchModel: '',
-        cycleThinking: '',
-        sendMessage: 'Enter',
-        newline: 'Shift+Enter',
-        usagePanel: 'Mod+Alt+U',
-        defaultWorkspace: ' ws-1 ',
-        modelShortcuts: [
-          { combo: ' Mod+Alt+1 ', provider: 'deepseek-official', model: 'deepseek-v4-flash' },
-          { combo: 'Mod+Alt+2', provider: '', model: 'x' },
-          { combo: '', provider: 'p', model: 'm' },
-          'garbage' as unknown as { combo: string; provider: string; model: string },
-        ],
-      },
-    }, undefined)
-    expect(config.shortcuts.defaultWorkspace).toBe('ws-1')
-    expect(config.shortcuts.modelShortcuts).toEqual([
-      { combo: 'Mod+Alt+1', provider: 'deepseek-official', model: 'deepseek-v4-flash' },
-    ])
-  })
-
-  it('stays pure: normalization never mutates its inputs', () => {
-    const raw = { surfaceOpacity: 80 }
-    const preset = resolvePreset('apricot-gold')
-    normalizeConfig(raw, preset)
-    expect(raw.surfaceOpacity).toBe(80)
-    expect(preset?.surfaceOpacity).toBe(42)
+    const preset = resolvePreset('ink-teal')
+    expect(normalizeConfig(undefined, preset).accent).toBe('#1e8f7e')
+    expect(normalizeConfig({ accent: '#123456' }, preset).accent).toBe('#123456')
   })
 
   it('clamps and snaps the font scale to 0.9–1.1 in 0.05 steps', () => {
-    expect(normalizeConfig(undefined, undefined).fontScale).toBe(1)
-    expect(normalizeConfig({ fontScale: 0.94 }, undefined).fontScale).toBe(0.95)
-    expect(normalizeConfig({ fontScale: 1.08 }, undefined).fontScale).toBe(1.1)
-    expect(normalizeConfig({ fontScale: 1.2 }, undefined).fontScale).toBe(1.1)
-    expect(normalizeConfig({ fontScale: 0.85 }, undefined).fontScale).toBe(0.9)
-    expect(normalizeConfig({ fontScale: 'x' as unknown as number }, undefined).fontScale).toBe(1)
+    expect(normalizeConfig({ fontScale: 1.03 }, undefined).fontScale).toBe(1.05)
+    expect(normalizeConfig({ fontScale: 2 }, undefined).fontScale).toBe(1.1)
+    expect(normalizeConfig({ fontScale: 0.1 }, undefined).fontScale).toBe(0.9)
+    expect(normalizeConfig({ fontScale: Number.NaN }, undefined).fontScale).toBe(1)
   })
 
-  it('normalizes the code-font stack (trimmed, empty fallback)', () => {
-    expect(normalizeConfig(undefined, undefined).codeFontFamily).toBe('')
-    expect(normalizeConfig({ codeFontFamily: " 'Fira Code', monospace " }, undefined).codeFontFamily)
-      .toBe("'Fira Code', monospace")
+  it('trims font stacks and falls back on garbage', () => {
+    const config = normalizeConfig({ fontFamily: '  MiSans  ', codeFontFamily: '  JetBrains Mono ', accent: '  ' }, undefined)
+    expect(config.fontFamily).toBe('MiSans')
+    expect(config.codeFontFamily).toBe('JetBrains Mono')
+    expect(config.accent).toBe(DEFAULTS.accent)
+    expect(normalizeConfig({ fontFamily: 42 as unknown as string }, undefined).fontFamily).toBe('')
   })
 
-  it('ships every opt-in feature default-off (a fresh install is the stock UI)', () => {
-    // The usage-panel shortcut is the plugin's own binding — unbound by default.
-    expect(SHORTCUT_DEFAULTS.usagePanel).toBe('')
-    expect(normalizeConfig(undefined, undefined).shortcuts.usagePanel).toBe('')
+  it('keeps customCss as a string and customVars as a string map', () => {
+    const config = normalizeConfig({ customCss: '.x{}', customVars: { '--a': '#fff', '--b': 12, bad: {} as never } }, undefined)
+    expect(config.customCss).toBe('.x{}')
+    expect(config.customVars).toEqual({ '--a': '#fff', '--b': '12' })
+    expect(normalizeConfig({ customVars: [] as never }, undefined).customVars).toEqual({})
+  })
+
+  it('normalizes liquid glass fields and drops retired material fields', () => {
+    const raw = {
+      liquidGlassEnabled: true,
+      liquidGlassBase: 150,
+      liquidGlassBlur: 99,
+      liquidGlassRefractionAmount: -5,
+      liquidGlassRadius: 4,
+      liquidGlassShadow: 70,
+      liquidGlassSurfaceCode: true,
+      liquidGlassFill: 40,
+      liquidGlassSaturate: 300,
+      liquidGlassSheen: 80,
+      liquidGlassDepth: false,
+    } as unknown as Parameters<typeof normalizeConfig>[0]
+    const config = normalizeConfig(raw, undefined) as unknown as Record<string, unknown>
+    expect(config.liquidGlassEnabled).toBe(true)
+    expect(config.liquidGlassBase).toBe(100)
+    expect(config.liquidGlassBlur).toBe(30)
+    expect(config.liquidGlassRefractionAmount).toBe(0)
+    expect(config.liquidGlassRadius).toBe(8)
+    expect(config.liquidGlassShadow).toBe(70)
+    expect(config.liquidGlassSurfaceDialog).toBe(true)
+    for (const key of ['liquidGlassSurfaceCode', 'liquidGlassFill', 'liquidGlassSaturate', 'liquidGlassSheen', 'liquidGlassDepth']) {
+      expect(config[key], key).toBeUndefined()
+    }
+  })
+
+  it('drops retired theme fields even when an old loader config carries them', () => {
+    const raw = {
+      accent: '#123456',
+      wallpaper: '/wall.jpg',
+      glass: 'light',
+      surfaceOpacity: 20,
+      gradient: 'linear-gradient(red, blue)',
+      scrollbarAccent: true,
+      vignette: true,
+      cornerRadius: 'lg',
+      darkAccent: '#000000',
+      autoAccent: true,
+      myPresets: { a: '{}' },
+    } as unknown as Parameters<typeof normalizeConfig>[0]
+    const config = normalizeConfig(raw, undefined) as unknown as Record<string, unknown>
+    expect(config.accent).toBe('#123456')
+    for (const key of ['wallpaper', 'glass', 'surfaceOpacity', 'gradient', 'scrollbarAccent', 'vignette', 'cornerRadius', 'darkAccent', 'autoAccent', 'myPresets']) {
+      expect(config[key], key).toBeUndefined()
+    }
+  })
+
+  it('normalizes shortcuts (trimmed strings, unknown dropped, missing → defaults)', () => {
+    const out = normalizeShortcuts({
+      newConversation: '  Mod+N  ',
+      switchModel: 'Mod+Shift+M',
+      bogus: 'x',
+      modelShortcuts: [
+        { combo: ' Mod+1 ', provider: ' p ', model: ' m ' },
+        { combo: '', provider: 'p', model: 'm' },
+        { combo: 'Mod+2', provider: 3, model: 'm' },
+      ],
+    })
+    expect(out.newConversation).toBe('Mod+N')
+    expect(out.switchModel).toBe('Mod+Shift+M')
+    expect(out.cycleThinking).toBe('')
+    expect(out.modelShortcuts).toEqual([{ combo: 'Mod+1', provider: 'p', model: 'm' }])
+    expect(normalizeShortcuts({ defaultWorkspace: '  ws  ' }).defaultWorkspace).toBe('ws')
+  })
+
+  it('stays pure: normalization never mutates its inputs', () => {
+    const raw = { accent: '#abcdef', customVars: { '--x': '1' }, shortcuts: { sendMessage: 'Mod+Enter' } }
+    const snapshot = JSON.stringify(raw)
+    const out = normalizeConfig(raw, resolvePreset('ink-blue'))
+    expect(JSON.stringify(raw)).toBe(snapshot)
+    expect(out.accent).toBe('#abcdef')
+  })
+
+  it('exposes the trimmed knob list and helpers', () => {
+    expect(CONFIG_KEYS).toEqual(['preset', 'accent', 'fontFamily', 'codeFontFamily', 'fontScale', 'customCss', 'customVars', 'shortcuts'])
+    expect(clampNumber(200, 0, 100, 50)).toBe(100)
+    expect(clampNumber('x', 0, 100, 50)).toBe(50)
+    expect(cleanString('  a ', 'b')).toBe('a')
+    expect(cleanString('', 'b')).toBe('b')
   })
 })
 
 describe('font presets', () => {
   it('registers the shipped pairings with unique ids', () => {
-    const ids = FONT_PRESETS.map((preset) => preset.id)
-    expect(new Set(ids).size).toBe(ids.length)
-    for (const preset of FONT_PRESETS) {
-      expect(FONT_PRESET_MAP.get(preset.id)).toBe(preset)
-      expect(preset.nameKey.startsWith(`font.${preset.id}.`)).toBe(true)
-      expect(preset.nameKey.endsWith('.name')).toBe(true)
-      expect(preset.descriptionKey.endsWith('.desc')).toBe(true)
-    }
+    expect(FONT_PRESETS.map(preset => preset.id)).toEqual(['default', 'harmony', 'misans', 'lxgw', 'source-han'])
+    expect(FONT_PRESET_MAP.size).toBe(FONT_PRESETS.length)
   })
 
   it('resolves pairings into ui + code stacks (default = keep stock)', () => {
     expect(resolveFontPreset('default')).toEqual({ fontFamily: '', codeFontFamily: '' })
-    expect(resolveFontPreset('')).toEqual({ fontFamily: '', codeFontFamily: '' })
-    expect(resolveFontPreset(undefined)).toEqual({ fontFamily: '', codeFontFamily: '' })
-    expect(resolveFontPreset('nope')).toEqual({ fontFamily: '', codeFontFamily: '' })
-    const lxgw = resolveFontPreset('lxgw')
-    expect(lxgw.fontFamily).toContain('LXGW WenKai')
-    expect(lxgw.codeFont).toBeUndefined() // resolved as codeFontFamily
-    expect((lxgw as { codeFontFamily?: string }).codeFontFamily).toContain('Mono')
-  })
-})
-
-describe('random inspiration', () => {
-  /** Deterministic LCG for reproducible tests. */
-  const seeded = (seed: number): () => number => {
-    let s = seed >>> 0
-    return () => {
-      s = (s * 1664525 + 1013904223) >>> 0
-      return s / 4294967296
-    }
-  }
-
-  it('generates a coherent, valid theme deterministically', () => {
-    const first = randomInspirationConfig(seeded(42))
-    const second = randomInspirationConfig(seeded(42))
-    expect(second).toEqual(first) // same seed → same theme
-    expect(first.accent).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(first.gradient).toContain('linear-gradient')
-    expect(first.wallpaper).toBe('')
-    expect(first.fontScale).toBe(1)
-    expect(typeof first.surfaceOpacity).toBe('number')
-    if (first.surfaceOpacity !== undefined) {
-      expect(first.surfaceOpacity).toBeGreaterThanOrEqual(0)
-      expect(first.surfaceOpacity).toBeLessThanOrEqual(100)
-    }
-    expect(['light', 'frosted', 'mica']).toContain(first.glass)
-    expect(['md', 'lg']).toContain(first.cornerRadius)
-  })
-
-  it('yields different themes for different seeds', () => {
-    const a = randomInspirationConfig(seeded(1))
-    const b = randomInspirationConfig(seeded(999))
-    expect(a.accent).not.toBe(b.accent)
+    expect(resolveFontPreset('unknown')).toEqual({ fontFamily: '', codeFontFamily: '' })
+    const harmony = resolveFontPreset('harmony')
+    expect(harmony.fontFamily).toContain('HarmonyOS Sans SC')
+    expect(harmony.codeFontFamily).toContain('HarmonyOS Sans Mono')
   })
 })
 
 describe('resolveFeatures', () => {
   it('defaults to every feature when the config is absent or has no whitelist', () => {
-    expect(resolveFeatures(undefined)).toEqual(new Set(FEATURES))
-    expect(resolveFeatures({})).toEqual(new Set(FEATURES))
-    expect(resolveFeatures({ features: [] })).toEqual(new Set(FEATURES))
+    expect([...resolveFeatures(undefined)]).toEqual([...FEATURES])
+    expect([...resolveFeatures({ features: [] })]).toEqual([...FEATURES])
   })
 
-  it('whitelists only the listed features', () => {
-    expect(resolveFeatures({ features: ['history', 'usage'] })).toEqual(new Set(['history', 'usage']))
-    expect(resolveFeatures({ features: ['shortcuts'] })).toEqual(new Set(['shortcuts']))
-  })
-
-  it('drops unknown ids and de-duplicates', () => {
-    expect(resolveFeatures({ features: ['shortcuts', 'nope' as never, 'history', 'history'] }))
-      .toEqual(new Set(['shortcuts', 'history']))
-    expect(resolveFeatures({ features: ['bogus' as never] }).size).toBe(0)
+  it('whitelists only the listed features and drops unknown ids', () => {
+    const enabled = resolveFeatures({ features: ['appearance', 'motion', 'bogus' as never, 'appearance'] })
+    expect([...enabled]).toEqual(['appearance', 'motion'])
   })
 })

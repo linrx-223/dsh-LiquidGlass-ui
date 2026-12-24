@@ -1,279 +1,288 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 /**
- * ui-custom appearance controller: the staged draft over the ui-custom
- * settings scope. Regression coverage for the "form shows schema defaults and
- * a save overwrites the real config" bug: the draft must follow the scope's
- * resolved section until the user stages an edit.
+ * Appearance page behavior: three cards, collapsed advanced material knobs,
+ * immediate/debounced writes, motion presets, reset flow, read-only locks and
+ * the debounced-write hook (flush on unmount, rollback on rejection).
  */
-import { describe, expect, it } from 'vitest'
-import type { SettingsScope, SettingsScopeSnapshot } from '@deepseek-ai/dsh-client-runtime/client'
-import { AppearanceSettingsController } from '../src/client/appearance/controller.ts'
-import { normalizeConfig, type CustomThemeConfig } from '../src/client/config.ts'
-import { PRESET_MAP } from '../src/client/presets.ts'
-import type { ThemeSection } from '../src/shared.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react-dom/test-utils'
+import { createRoot, type Root } from 'react-dom/client'
+import { createElement, type ReactElement } from 'react'
 
-const defaults = normalizeConfig(undefined, undefined)
+vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
+  IconChevronDownOutlineRegular: () => null,
+  Menu: () => null,
+}))
 
-/** Minimal fake scope: value + listeners; set/unset mutate and notify. */
-function fakeScope(initial: SettingsScopeSnapshot<ThemeSection>): SettingsScope<ThemeSection> {
-  let snap = initial
-  const listeners = new Set<() => void>()
-  return {
-    getSnapshot: () => snap,
-    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
-    set: async (field, value) => {
-      snap = { ...snap, value: { ...(snap.value ?? {}), [field]: value } as ThemeSection }
-      for (const listener of listeners) listener()
-    },
-    unset: async (field) => {
-      const value = { ...(snap.value ?? {}) } as ThemeSection
-      delete (value as unknown as Record<string, unknown>)[field]
-      snap = { ...snap, value }
-      for (const listener of listeners) listener()
-    },
-  }
+import { AppearanceSection } from '../src/client/appearance/AppearanceSection.tsx'
+import { useDebouncedWrites, type DebouncedWrites } from '../src/client/appearance/useDebouncedWrites.ts'
+import { zh, type AppearanceKey } from '../src/client/appearance/appearance-locales.ts'
+import { LIQUID_GLASS_DEFAULTS } from '../src/client/liquid-glass/fields.ts'
+import { MOTION_PRESETS } from '../src/shared.ts'
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const t = (key: string): string => zh[key as AppearanceKey] ?? key
+
+const BASE_SECTION = {
+  accent: '#4176e6',
+  fontFamily: '',
+  codeFontFamily: '',
+  fontScale: 1,
+  ...LIQUID_GLASS_DEFAULTS,
+  motionEnabled: true,
+  motionStyle: 'fade-up',
+  sidebarMotionEnabled: true,
+  sidebarMotionStyle: 'slide-left',
+  selectionMotionEnabled: true,
+  newChatMotionEnabled: true,
+  newChatMotionStyle: 'reveal',
+  settingsMotionEnabled: true,
 }
 
-const loaded = (value: Partial<ThemeSection>): SettingsScopeSnapshot<ThemeSection> => ({
-  status: 'ready', value: value as ThemeSection, base: undefined, user: undefined, revision: 1, writable: true, mode: 'host',
+let root: Root | null = null
+let container: HTMLDivElement | null = null
+
+function mount(element: ReactElement): HTMLDivElement {
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+  act(() => { root!.render(element) })
+  return container
+}
+
+afterEach(() => {
+  if (root !== null) act(() => { root!.unmount() })
+  root = null
+  container?.remove()
+  container = null
+  document.body.replaceChildren()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
-describe('AppearanceSettingsController', () => {
-  it('seeds the draft from an already-loaded scope section, not schema defaults', () => {
-    const scope = fakeScope(loaded({ wallpaper: '/wallpaper.png', surfaceOpacity: 35, accent: '#4176e6' }))
-    const controller = new AppearanceSettingsController(scope, defaults)
-    const state = controller.store.getSnapshot()
-    expect(state.values.wallpaper).toBe('/wallpaper.png')
-    expect(state.draft.wallpaper).toBe('/wallpaper.png')
-    expect(state.draft.surfaceOpacity).toBe(35)
-    expect(state.draft.accent).toBe('#4176e6')
-    expect(state.dirty).toBe(false)
+interface RenderOptions {
+  value?: Record<string, unknown>
+  writable?: boolean
+  motionAvailable?: boolean
+  setField?: (field: string, value: unknown) => Promise<unknown> | void
+}
+
+function renderSection(options: RenderOptions = {}) {
+  const actions = {
+    setField: options.setField ?? vi.fn(() => Promise.resolve(true)),
+    setFields: vi.fn(() => Promise.resolve(true)),
+    unsetFields: vi.fn(() => Promise.resolve(true)),
+    previewField: vi.fn(),
+    setLiquid: vi.fn(() => Promise.resolve(true)),
+    previewLiquid: vi.fn(),
+  }
+  const snapshot = {
+    status: 'ready',
+    writable: options.writable ?? true,
+    value: { ...BASE_SECTION, ...(options.value ?? {}) },
+  }
+  const view = mount(createElement(AppearanceSection, {
+    t: t as never,
+    useSettings: ((sel: (value: unknown) => unknown) => sel(snapshot)) as never,
+    motionAvailable: options.motionAvailable ?? true,
+    ...actions,
+  } as never))
+  return { view, actions }
+}
+
+describe('AppearanceSection — three cards', () => {
+  it('renders 液态玻璃, 配色与字体 and 动效 only', () => {
+    const { view } = renderSection()
+    const headings = [...view.querySelectorAll('h3')].map(node => node.textContent)
+    expect(headings).toEqual(['液态玻璃', '配色与字体', '动效'])
+    const text = view.textContent ?? ''
+    expect(text).toContain('通透度')
+    expect(text).toContain('强调色')
+    expect(text).toContain('字体搭配')
+    expect(text).toContain('界面动效')
+    for (const removed of ['轻玻璃', '毛玻璃', 'Mica', '清透', '磨砂', '厚重', '一键预设', '壁纸', '实时预览', '取消预览', '参考库']) {
+      expect(text, removed).not.toContain(removed)
+    }
+    const buttonLabels = [...view.querySelectorAll('button')].map(node => node.textContent ?? '')
+    expect(buttonLabels).not.toContain('保存')
+    expect(buttonLabels).not.toContain('预览')
   })
 
-  it('adopts a late-arriving section into the draft before any user edit', () => {
-    const scope = fakeScope({ status: 'loading', value: undefined, base: undefined, user: undefined, revision: undefined, writable: false, mode: 'host' })
-    const controller = new AppearanceSettingsController(scope, defaults)
-    const { dispose } = controller.mount()
-    void scope.set('wallpaper', '/wallpaper.png')
-    const state = controller.store.getSnapshot()
-    expect(state.draft.wallpaper).toBe('/wallpaper.png')
-    expect(state.dirty).toBe(false)
-    dispose()
+  it('hides the motion card when the motion feature is not mounted', () => {
+    const { view } = renderSection({ motionAvailable: false })
+    const headings = [...view.querySelectorAll('h3')].map(node => node.textContent)
+    expect(headings).toEqual(['液态玻璃', '配色与字体'])
   })
 
-  it('keeps a user-staged edit while the scope updates elsewhere (and previews it live)', () => {
-    const scope = fakeScope(loaded({ wallpaper: '/wallpaper.png', surfaceOpacity: 35 }))
-    let previews = 0
-    const controller = new AppearanceSettingsController(scope, defaults, () => { previews += 1 })
-    const { dispose } = controller.mount()
-    controller.setField('surfaceOpacity', 77)
-    // First edit renders the staged draft immediately.
-    expect(previews).toBeGreaterThan(0)
-    void scope.set('wallpaper', '/other.png')
-    const state = controller.store.getSnapshot()
-    // The staged edit survives the external update; the draft is preserved
-    // wholesale until the user resolves it (save/reset).
-    expect(state.draft.surfaceOpacity).toBe(77)
-    expect(state.draft.wallpaper).toBe('/wallpaper.png')
-    expect(state.dirty).toBe(true)
-    dispose()
+  it('collapses 高级调节 by default and reveals four sliders + five surface pills', () => {
+    const { view } = renderSection({ value: { liquidGlassEnabled: true } })
+    // Only 通透度 and 字号缩放 are rendered before opening 高级调节.
+    expect(view.querySelectorAll('[role="slider"]')).toHaveLength(2)
+    const toggle = view.querySelector('button[aria-expanded]') as HTMLButtonElement
+    expect(toggle).not.toBeNull()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.disabled).toBe(false)
+
+    act(() => { toggle.click() })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(view.querySelectorAll('[role="slider"]')).toHaveLength(6)
+
+    const group = view.querySelector('[role="group"]')!
+    const pills = [...group.querySelectorAll('button')]
+    expect(pills.map(pill => pill.textContent)).toEqual(['弹窗', '菜单', '输入框', '侧边栏', '顶栏'])
+    expect(pills.map(pill => pill.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'false', 'false'])
   })
 
-  it('save writes only the edited fields and re-syncs the draft', async () => {
-    const scope = fakeScope(loaded({ wallpaper: '/wallpaper.png', surfaceOpacity: 35 }))
-    const controller = new AppearanceSettingsController(scope, defaults, () => {})
-    controller.setField('surfaceOpacity', 77)
-    await controller.save()
-    expect(scope.getSnapshot().value?.surfaceOpacity).toBe(77)
-    expect(scope.getSnapshot().value?.wallpaper).toBe('/wallpaper.png')
-    const state = controller.store.getSnapshot()
-    expect(state.draft.surfaceOpacity).toBe(77)
-    expect(state.dirty).toBe(false)
+  it('writes surface pills and the master switch through setLiquid', () => {
+    const { view, actions } = renderSection({ value: { liquidGlassEnabled: true } })
+    const toggle = view.querySelector('button[aria-expanded]') as HTMLButtonElement
+    act(() => { toggle.click() })
+    const sidebarPill = [...view.querySelectorAll('[role="group"] button')].find(node => node.textContent === '侧边栏') as HTMLButtonElement
+    act(() => { sidebarPill.click() })
+    expect(actions.setLiquid).toHaveBeenCalledWith('liquidGlassSurfaceSidebar', true)
+
+    const switchButton = view.querySelector('[role="switch"][aria-label="启用液态玻璃"]') as HTMLButtonElement
+    act(() => { switchButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    expect(actions.setLiquid).toHaveBeenCalledWith('liquidGlassEnabled', false)
   })
 
-  it('resetAll unsets every field and the draft follows the composition layer', async () => {
-    const scope = fakeScope(loaded({ wallpaper: '/wallpaper.png', surfaceOpacity: 35 }))
-    const controller = new AppearanceSettingsController(scope, defaults)
-    await controller.resetAll()
-    expect(scope.getSnapshot().value).toEqual({})
-    // Draft now reflects the scope (empty section → loader defaults), not stale edits.
-    expect(controller.store.getSnapshot().draft.wallpaper).toBe(defaults.wallpaper)
+  it('disables the advanced toggle while liquid glass is off', () => {
+    const { view } = renderSection()
+    const toggle = view.querySelector('button[aria-expanded]') as HTMLButtonElement
+    expect(toggle.disabled).toBe(true)
   })
 })
 
-describe('AppearanceSettingsController — live apply', () => {
-  const collect = (): { applied: CustomThemeConfig[]; onPreview: (config: CustomThemeConfig) => void } => {
-    const applied: CustomThemeConfig[] = []
-    return { applied, onPreview: (config) => { applied.push(config) } }
+describe('AppearanceSection — accent, fonts, motion and reset', () => {
+  it('persists an accent swatch click immediately', () => {
+    const { view, actions } = renderSection()
+    const swatch = view.querySelector('button[aria-label="黛青"]') as HTMLButtonElement
+    expect(swatch).not.toBeNull()
+    act(() => { swatch.click() })
+    expect(actions.setField).toHaveBeenCalledWith('accent', '#1e8f7e')
+  })
+
+  it('marks the active accent swatch with aria-pressed', () => {
+    const { view } = renderSection({ value: { accent: '#8268c4' } })
+    const active = view.querySelector('button[aria-label="墨紫"]')!
+    expect(active.getAttribute('aria-pressed')).toBe('true')
+    expect(view.querySelector('button[aria-label="黛青"]')!.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('applies the soft motion preset bundle through one setFields call', () => {
+    const { view, actions } = renderSection()
+    const soft = [...view.querySelectorAll('[role="tab"]')].find(node => node.textContent === '轻柔') as HTMLButtonElement
+    expect(soft).not.toBeNull()
+    act(() => { soft.click() })
+    const bundle = actions.setFields.mock.calls[0]?.[0] as [string, unknown][]
+    const map = Object.fromEntries(bundle)
+    const expected = MOTION_PRESETS.find(preset => preset.id === 'soft')!.config
+    expect(map.motionEnabled).toBe(true)
+    expect(map.motionStyle).toBe(expected.motionStyle)
+    expect(map.sidebarMotionStyle).toBe(expected.sidebarMotionStyle)
+    expect(map.selectionMotionEnabled).toBe(expected.selectionMotionEnabled)
+    expect(map.newChatMotionStyle).toBe(expected.newChatMotionStyle)
+    expect(map.settingsMotionEnabled).toBe(expected.settingsMotionEnabled)
+  })
+
+  it('toggles the master motion switch through setField', () => {
+    const { view, actions } = renderSection()
+    const motionSwitch = view.querySelector('[role="switch"][aria-label="界面动效"]') as HTMLButtonElement
+    expect(motionSwitch).not.toBeNull()
+    act(() => { motionSwitch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    expect(actions.setField).toHaveBeenCalledWith('motionEnabled', false)
+  })
+
+  it('resets after a second confirming click', () => {
+    const { view, actions } = renderSection()
+    const reset = [...view.querySelectorAll('button')].find(node => node.textContent === '恢复默认外观') as HTMLButtonElement
+    expect(reset).not.toBeNull()
+    act(() => { reset.click() })
+    expect(actions.unsetFields).not.toHaveBeenCalled()
+    expect(reset.textContent).toBe('再次点击确认恢复')
+    act(() => { reset.click() })
+    expect(actions.unsetFields).toHaveBeenCalledTimes(1)
+    const fields = actions.unsetFields.mock.calls[0]?.[0] as string[]
+    for (const field of ['accent', 'fontFamily', 'codeFontFamily', 'fontScale', 'liquidGlassEnabled', 'liquidGlassBase', 'liquidGlassSurfaceDialog']) {
+      expect(fields, field).toContain(field)
+    }
+    expect(fields).not.toContain('motionEnabled')
+  })
+
+  it('locks controls when the settings document is read-only', () => {
+    const { view } = renderSection({ writable: false })
+    expect((view.querySelector('[role="switch"][aria-label="启用液态玻璃"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((view.querySelector('button[aria-label="黛青"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((view.querySelector('button[aria-expanded]') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows the write-failure alert when a write is rejected', async () => {
+    const { view } = renderSection({ setField: () => Promise.resolve(false) })
+    const swatch = view.querySelector('button[aria-label="黛青"]') as HTMLButtonElement
+    await act(async () => {
+      swatch.click()
+      await Promise.resolve()
+    })
+    expect(view.querySelector('[role="alert"]')?.textContent).toBe(zh.writeFailed)
+  })
+})
+
+describe('useDebouncedWrites', () => {
+  function mountHook(initial: Record<string, unknown>, options: {
+    persist: (field: string, value: unknown) => Promise<unknown> | void
+    preview?: (field: string, value: unknown) => void
+    onResult?: (ok: boolean) => void
+  }) {
+    const latest: { api?: DebouncedWrites } = {}
+    function Harness({ values }: { values: Record<string, unknown> }) {
+      latest.api = useDebouncedWrites({ values, ...options })
+      return null
+    }
+    mount(createElement(Harness, { values: initial }))
+    return latest
   }
 
-  it('applies a preset the moment it is clicked, with the blur its glass level calls for', () => {
-    const { applied, onPreview } = collect()
-    const controller = new AppearanceSettingsController(fakeScope(loaded({})), defaults, onPreview)
-    controller.applyPreset('ink-teal')
-    expect(applied).toHaveLength(1)
-    expect(applied[0]).toMatchObject({ accent: '#1e8f7e', glass: 'light', wallpaperBlur: 6, surfaceOpacity: 40 })
-    const state = controller.store.getSnapshot()
-    expect(state.previewing).toBe(true)
-    expect(state.dirty).toBe(true)
-    expect(state.activePreset).toEqual({ kind: 'shipped', id: 'ink-teal' })
-    // The「当前」card and the mini UI are painted from what the document shows.
-    expect(state.shown).toBe(applied[0])
-    expect(state.draftConfig).toBe(applied[0])
+  it('previews immediately and persists after 240ms', async () => {
+    vi.useFakeTimers()
+    const persist = vi.fn(() => Promise.resolve(true))
+    const preview = vi.fn()
+    const onResult = vi.fn()
+    const latest = mountHook({ base: 0 }, { persist, preview, onResult })
+    act(() => { latest.api!.push('base', 40) })
+    expect(preview).toHaveBeenCalledWith('base', 40)
+    expect(latest.api!.valueOf('base', 0)).toBe(40)
+    expect(persist).not.toHaveBeenCalled()
+    await act(async () => {
+      vi.advanceTimersByTime(240)
+      await Promise.resolve()
+    })
+    expect(persist).toHaveBeenCalledWith('base', 40)
+    expect(onResult).toHaveBeenCalledWith(true)
   })
 
-  it('keeps the liquid-glass material the settings scope carries', () => {
-    // DSH hosts pass no loader config to the client: the material settings
-    // only exist in the scope's section, which the draft (theme fields only)
-    // must not drop when it is rendered to the document.
-    const { applied, onPreview } = collect()
-    const scope = fakeScope(loaded({ accent: '#111111', liquidGlassEnabled: true, liquidGlassBase: 20, liquidGlassSurfaceSidebar: true }))
-    const controller = new AppearanceSettingsController(scope, defaults, onPreview)
-    controller.setField('surfaceOpacity', 77)
-    controller.applyPreset('ink-teal')
-    controller.cancelPreview()
-    expect(applied).toHaveLength(3)
-    expect(applied.every((config) => config.liquidGlassEnabled && config.liquidGlassBase === 20 && config.liquidGlassSurfaceSidebar)).toBe(true)
-    // The theme fields still come from the edit, the preset and the saved theme.
-    expect(applied[0]?.surfaceOpacity).toBe(77)
-    expect(applied[1]?.accent).toBe('#1e8f7e')
-    expect(applied[2]?.accent).toBe('#111111')
+  it('flushes a pending write on unmount', () => {
+    vi.useFakeTimers()
+    const persist = vi.fn(() => Promise.resolve(true))
+    const latest = mountHook({ base: 0 }, { persist })
+    act(() => { latest.api!.push('base', 55) })
+    expect(persist).not.toHaveBeenCalled()
+    act(() => { root!.unmount() })
+    root = null
+    expect(persist).toHaveBeenCalledWith('base', 55)
   })
 
-  it('keeps a liquid-glass material the loader layer carries', () => {
-    const materialDefaults = normalizeConfig({ liquidGlassEnabled: true, liquidGlassBase: 20 }, undefined)
-    const { applied, onPreview } = collect()
-    const controller = new AppearanceSettingsController(fakeScope(loaded({ accent: '#111111' })), materialDefaults, onPreview)
-    controller.setField('surfaceOpacity', 77)
-    controller.applyPreset('ink-teal')
-    controller.cancelPreview()
-    expect(applied).toHaveLength(3)
-    // The draft carries theme fields only; the material must not switch off.
-    expect(applied.every((config) => config.liquidGlassEnabled && config.liquidGlassBase === 20)).toBe(true)
-  })
-
-  it('lets a radius the loader layer pinned outrank the preset glass level', () => {
-    const { applied, onPreview } = collect()
-    const controller = new AppearanceSettingsController(
-      fakeScope(loaded({})),
-      normalizeConfig({ wallpaperBlur: 9 }, undefined),
-      onPreview,
-      { pinnedBlur: true },
-    )
-    controller.applyPreset('ink-teal')
-    expect(applied[0]).toMatchObject({ glass: 'light', wallpaperBlur: 9 })
-  })
-
-  it('moves the「当前」preset back to the saved theme once the preview is cancelled', () => {
-    const { applied, onPreview } = collect()
-    const controller = new AppearanceSettingsController(
-      fakeScope(loaded({ ...PRESET_MAP.get('ink-blue')?.config })),
-      defaults,
-      onPreview,
-    )
-    expect(controller.store.getSnapshot().activePreset).toEqual({ kind: 'shipped', id: 'ink-blue' })
-    controller.applyPreset('ink-teal')
-    expect(controller.store.getSnapshot().activePreset).toEqual({ kind: 'shipped', id: 'ink-teal' })
-    controller.cancelPreview()
-    const state = controller.store.getSnapshot()
-    // The draft stays staged, but the document — and the badge — show the saved theme again.
-    expect(state.previewing).toBe(false)
-    expect(state.dirty).toBe(true)
-    expect(state.draft.accent).toBe('#1e8f7e')
-    expect(state.shown.accent).toBe('#3f63d8')
-    expect(applied.at(-1)?.accent).toBe('#3f63d8')
-    expect(state.activePreset).toEqual({ kind: 'shipped', id: 'ink-blue' })
-  })
-
-  it('keeps the clicked card current while the user tunes its theme, mirroring the tweak', async () => {
-    const controller = new AppearanceSettingsController(fakeScope(loaded({})), defaults, () => {})
-    controller.applyPreset('ink-teal')
-    controller.setField('cornerRadius', 'xl')
-    let state = controller.store.getSnapshot()
-    // The theme equals no preset any more: the card it was loaded from stays
-    // 「当前」and paints the tweak, so marker, mini UI and document agree.
-    expect(state.activePreset).toEqual({ kind: 'shipped', id: 'ink-teal' })
-    expect(state.shown.cornerRadius).toBe('xl')
-    controller.cancelPreview()
-    expect(controller.store.getSnapshot().activePreset).toBeNull()
-    // Back on screen through 预览: still the card the staged draft came from.
-    controller.preview()
-    state = controller.store.getSnapshot()
-    expect(state.previewing).toBe(true)
-    expect(state.activePreset).toEqual({ kind: 'shipped', id: 'ink-teal' })
-    // Saved, the tuned theme is its own thing: no card claims it.
-    await controller.save()
-    expect(controller.store.getSnapshot().activePreset).toBeNull()
-    // And a later edit starts from the saved theme, not from that card.
-    controller.setField('cornerRadius', 'md')
-    expect(controller.store.getSnapshot().activePreset).toBeNull()
-  })
-
-  it('lets a random inspiration, not a card, be the current theme', () => {
-    const controller = new AppearanceSettingsController(fakeScope(loaded({})), defaults, () => {})
-    controller.applyPreset('ink-teal')
-    controller.randomInspiration()
-    const state = controller.store.getSnapshot()
-    expect(state.previewing).toBe(true)
-    expect(state.activePreset).toBeNull()
-  })
-
-  it('tracks a user preset the same way, and lets go of it once it is removed', async () => {
-    const scope = fakeScope(loaded({}))
-    const controller = new AppearanceSettingsController(scope, defaults, () => {})
-    controller.applyPreset('ink-teal')
-    controller.setField('cornerRadius', 'sm')
-    await controller.saveMyPreset('mine')
-    // Saving a preset re-syncs: the saved theme is on screen and no card claims it.
-    expect(controller.store.getSnapshot().activePreset).toBeNull()
-    const id = controller.store.getSnapshot().myPresets[0]?.id ?? expect.unreachable('preset not stored')
-    controller.applyMyPreset(id)
-    // xl equals no shipped preset (ink-teal ships lg), so the source card wins.
-    controller.setField('cornerRadius', 'xl')
-    expect(controller.store.getSnapshot().activePreset).toEqual({ kind: 'my', id })
-    await controller.removeMyPreset(id)
-    expect(controller.store.getSnapshot().activePreset).toBeNull()
-  })
-
-  it('publishes the shown theme so the gallery never paints the factory values for the active card', () => {
-    const controller = new AppearanceSettingsController(fakeScope(loaded({ accent: '#abc123' })), defaults, () => {})
-    const state = controller.store.getSnapshot()
-    expect(state.shown.accent).toBe('#abc123')
-    expect(state.draftConfig).toBe(state.shown)
-  })
-
-  it('keeps the draft preview on screen when the material block writes to the scope', () => {
-    // The 液态玻璃 block lives on this page but persists straight to the scope:
-    // its writes are material fields, not theme edits, so they must not cancel
-    // the draft preview (the page would snap back to the saved theme).
-    const { applied, onPreview } = collect()
-    const scope = fakeScope(loaded({ accent: '#111111' }))
-    const controller = new AppearanceSettingsController(scope, defaults, onPreview)
-    const { dispose } = controller.mount()
-    controller.setField('surfaceOpacity', 77)
-    expect(controller.store.getSnapshot().previewing).toBe(true)
-    void scope.set('liquidGlassBlur', 6)
-    // The Host echoes the same section after an optimistic write: no field
-    // moved, so the preview must survive that notification too.
-    void scope.set('liquidGlassBlur', 6)
-    const state = controller.store.getSnapshot()
-    expect(state.previewing).toBe(true)
-    // The draft is still what the document shows, now carrying the new material.
-    expect(state.shown.surfaceOpacity).toBe(77)
-    expect(state.shown.liquidGlassBlur).toBe(6)
-    expect(applied.at(-1)).toMatchObject({ surfaceOpacity: 77, liquidGlassBlur: 6 })
-    dispose()
-  })
-
-  it('drops the preview when an external THEME edit lands', () => {
-    const scope = fakeScope(loaded({ accent: '#111111' }))
-    const controller = new AppearanceSettingsController(scope, defaults, () => {})
-    const { dispose } = controller.mount()
-    controller.setField('surfaceOpacity', 77)
-    void scope.set('accent', '#00aa66')
-    const state = controller.store.getSnapshot()
-    expect(state.previewing).toBe(false)
-    expect(state.shown.accent).toBe('#00aa66')
-    dispose()
+  it('reverts the draft when the Host rejects the write', async () => {
+    const persist = vi.fn(() => Promise.resolve(false))
+    const onResult = vi.fn()
+    const latest = mountHook({ base: 0 }, { persist, onResult })
+    await act(async () => {
+      latest.api!.push('base', 80, true)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(persist).toHaveBeenCalledWith('base', 80)
+    expect(onResult).toHaveBeenCalledWith(false)
+    expect(latest.api!.valueOf('base', 0)).toBe(0)
   })
 })

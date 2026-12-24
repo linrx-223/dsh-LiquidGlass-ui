@@ -1,17 +1,10 @@
 /* Web-surface theme overrides, gated behind html[data-dsu-active] (set by the
-   plugin JS) so a stock profile without a configured wallpaper is untouched.
-   Every value flows through --dsu-* custom properties written on <html> by
-   the plugin; the fallbacks here mirror the plugin's shipped defaults. Rules
-   deliberately out-specify the theme sheets so the plugin wins the cascade. */
+   plugin JS) so a stock profile stays untouched. Every value flows through
+   --dsu-* custom properties written on <html> by the plugin; the fallbacks
+   here mirror the plugin's shipped defaults. Rules deliberately out-specify
+   the theme sheets so the plugin wins the cascade. */
 
 html[data-dsu-active='1'] body {
-  /* Wallpaper + optional tone overlay + light-theme tone-blend wash. */
-  background-image: var(--dsu-gradient, none), var(--dsu-tone, none), var(--dsu-wallpaper, none);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-
   /* Whole-UI font scale (--dsu-font-scale written only when ≠ 1; 1 = stock).
      zoom scales every px-based font and layout uniformly (the UI is px, so a
      rem/root-font approach would not reach it). */
@@ -47,69 +40,37 @@ html[data-dsu-active='1'] body {
   --dsw-alias-button-primary-hover: var(--dsw-static-deepseek-600);
   --dsw-alias-interactive-bg-active: color-mix(in srgb, var(--dsu-accent, #4176e6) 16%, transparent);
   --dsw-alias-interactive-bg-hover-accent: color-mix(in srgb, var(--dsu-accent, #4176e6) 14%, transparent);
-
-  /* Translucent glass surfaces (light-theme hues). */
-  --dsw-alias-bg-base: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-surface-alpha, 50%), transparent);
-  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsw-static-neutral-bluish-50) var(--dsu-sidebar-alpha, 50%), transparent);
-  --dsw-chat-surface: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-chat-alpha, 80%), transparent);
-  --dsw-specific-input-major: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-input-alpha, 82%), transparent);
-  --dsw-alias-markdown-code-block: color-mix(in srgb, var(--dsw-static-deepseek-50) var(--dsu-code-alpha, 45%), transparent);
-  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsw-static-deepseek-100) calc(var(--dsu-code-alpha, 45%) + 10%), transparent);
-  --dsw-alias-markdown-inline-code: color-mix(in srgb, var(--dsw-static-deepseek-100) calc(var(--dsu-code-alpha, 45%) + 15%), transparent);
-
-  /* Optional accent scrollbar (--dsu-scrollbar: 1 or 0). */
-  --dsw-alias-scrollbar-bg-l1: color-mix(in srgb, var(--dsu-accent, #4176e6) calc(var(--dsu-scrollbar, 0) * 30%), transparent);
-  --dsw-alias-scrollbar-bg-l2: color-mix(in srgb, var(--dsu-accent, #4176e6) calc(var(--dsu-scrollbar, 0) * 30%), transparent);
-  --dsw-alias-scrollbar-hover-l1: color-mix(in srgb, var(--dsu-accent, #4176e6) calc(var(--dsu-scrollbar, 0) * 55%), transparent);
-  --dsw-alias-scrollbar-hover-l2: color-mix(in srgb, var(--dsu-accent, #4176e6) calc(var(--dsu-scrollbar, 0) * 55%), transparent);
 }
 
-/* Dark theme: scrim over the wallpaper + dark glass hues. Must out-specify
-   the rule above (html + attribute + body + dark attribute). The gradient
-   wash is kept as a layer here too, so a gradient-only theme (no wallpaper)
-   renders the same art direction in both modes — just dimmed by the scrim. */
+/* Dark theme: brand steps shift one notch brighter so the accent stays legible. */
 html[data-dsu-active='1'] body[data-ds-dark-theme] {
-  background-image:
-    linear-gradient(180deg, var(--dsu-scrim, rgb(15 17 21 / 0.22)), var(--dsu-scrim, rgb(15 17 21 / 0.22))),
-    var(--dsu-gradient, none),
-    var(--dsu-tone, none),
-    var(--dsu-wallpaper, none);
-
-  /* Optional dark-mode accent override (--dsu-dark-accent set by the plugin);
-     unset falls back to the light ramp's dark step. */
-  --dsw-alias-brand-primary: var(--dsu-dark-accent, var(--dsw-static-deepseek-400));
-  --dsw-alias-button-primary-fill: var(--dsu-dark-accent, var(--dsw-static-deepseek-400));
-  --dsw-alias-button-primary-hover: var(--dsu-dark-accent, var(--dsw-static-deepseek-400));
+  --dsw-alias-brand-primary: var(--dsw-static-deepseek-400);
+  --dsw-alias-button-primary-fill: var(--dsw-static-deepseek-400);
+  --dsw-alias-button-primary-hover: var(--dsw-static-deepseek-400);
   --dsw-alias-brand-text: var(--dsw-static-deepseek-300);
-
-  --dsw-alias-bg-base: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-dark-alpha, var(--dsu-surface-alpha, 50%)), transparent);
-  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-sidebar-alpha, var(--dsu-dark-alpha, 50%)), transparent);
-  --dsw-chat-surface: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-chat-alpha, var(--dsu-dark-alpha, 50%)), transparent);
-  --dsw-specific-input-major: color-mix(in srgb, var(--dsw-static-neutral-bluish-850) var(--dsu-input-alpha, var(--dsu-dark-alpha, 50%)), transparent);
-  --dsw-alias-markdown-code-block: color-mix(in srgb, var(--dsw-static-neutral-bluish-900) var(--dsu-code-alpha, var(--dsu-dark-alpha, 50%)), transparent);
-  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsw-static-neutral-bluish-850) calc(var(--dsu-code-alpha, var(--dsu-dark-alpha, 50%)) + 10%), transparent);
-  --dsw-alias-markdown-inline-code: color-mix(in srgb, var(--dsw-static-deepseek-900) calc(var(--dsu-code-alpha, var(--dsu-dark-alpha, 50%)) + 15%), transparent);
 }
 
-/* Frosted glass + optional inset vignette on the app root. */
-html[data-dsu-active='1'] #root {
-  backdrop-filter: blur(var(--dsu-blur, 0px)) saturate(var(--dsu-saturate, 1.25));
-  -webkit-backdrop-filter: blur(var(--dsu-blur, 0px)) saturate(var(--dsu-saturate, 1.25));
-  box-shadow: inset 0 0 40px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) calc(var(--dsu-vignette, 0) * 10%), transparent);
-}
-
-/* The material samples the backdrop per surface; a second full-screen blur on
-   #root would erase the detail the refraction displaces and pay one extra
-   full-screen GPU sampling pass. */
-html[data-dsu-lg='1'] #root {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* The fixed wallpaper repaints the whole viewport on every scroll under
-   several backdrop-filter layers; let it scroll with the document instead. */
+/* Liquid-glass surface alphas: written by applyLiquidGlass from 通透度 while
+   the material is on; when it is off these rules do not apply and the shell
+   keeps its stock opaque surfaces. */
 html[data-dsu-lg='1'] body {
-  background-attachment: scroll;
+  --dsw-alias-bg-base: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsw-static-neutral-bluish-50) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-chat-surface: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-specific-input-major: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-alias-markdown-code-block: color-mix(in srgb, var(--dsw-static-deepseek-50) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsw-static-deepseek-100) calc(var(--dsu-surface-alpha, 100%) + 10%), transparent);
+  --dsw-alias-markdown-inline-code: color-mix(in srgb, var(--dsw-static-deepseek-100) calc(var(--dsu-surface-alpha, 100%) + 15%), transparent);
+}
+
+html[data-dsu-lg='1'] body[data-ds-dark-theme] {
+  --dsw-alias-bg-base: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-specific-sidebar-fill: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-chat-surface: color-mix(in srgb, var(--dsw-static-neutral-bluish-950) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-specific-input-major: color-mix(in srgb, var(--dsw-static-neutral-bluish-850) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-alias-markdown-code-block: color-mix(in srgb, var(--dsw-static-neutral-bluish-900) var(--dsu-surface-alpha, 100%), transparent);
+  --dsw-alias-markdown-code-block-banner: color-mix(in srgb, var(--dsw-static-neutral-bluish-850) calc(var(--dsu-surface-alpha, 100%) + 10%), transparent);
+  --dsw-alias-markdown-inline-code: color-mix(in srgb, var(--dsw-static-deepseek-900) calc(var(--dsu-surface-alpha, 100%) + 15%), transparent);
 }
 
 /* ── Plugin design tokens ──────────────────────────────────────────────────
@@ -130,55 +91,6 @@ html[data-dsu-lg='1'] body {
   --dsu-space-4: 16px;
 }
 
-/* ── Preview paint tokens ──────────────────────────────────────────────────
-   Inks for the appearance previews (preset thumbnails + mini UI), shared so
-   the two cannot drift apart or from the interface. light-dark() follows the
-   ACTIVE theme, exactly like the columns the applier recolours:
-   - canvas: the shell paints no html background, so the engine's default
-     canvas shows through (white / #121212, measured);
-   - base / side / input: the neutrals the body, the sidebar and the composer
-     are painted with in each theme;
-   - ink: the dark scrim's colour (the applier's rgb(15 17 21)).
-   The two grain tiles stand in for wallpaper detail: the fine one keeps a
-   large gradient from reading flat, the coarse one gives the mini UI's glass
-   something to blur, so the glass level is visible there. Both blend with
-   `overlay`, which is neutral only for a mid-grey in sRGB — the space CSS
-   blends in. SVG filters default to linearRGB, where mid-grey converts to
-   0.735 in sRGB and lightened every dark wash by half (measured), so each
-   filter pins sRGB and centres its mean on 0.5 (slope / 2 + intercept).
-   Declared on body, not :root — the host defines its --dsw-static-* palette on
-   body, and a custom property resolves its var() references where it is
-   declared, so the same block on :root would inherit as invalid. */
-body {
-  --dsu-pv-canvas: light-dark(var(--dsw-static-neutral-bluish-00), #121212);
-  --dsu-pv-base: light-dark(var(--dsw-static-neutral-bluish-00), var(--dsw-static-neutral-bluish-950));
-  --dsu-pv-side: light-dark(var(--dsw-static-neutral-bluish-50), var(--dsw-static-neutral-bluish-950));
-  --dsu-pv-input: light-dark(var(--dsw-static-neutral-bluish-00), var(--dsw-static-neutral-bluish-850));
-  --dsu-pv-ink: var(--dsw-static-neutral-bluish-1000, var(--dsw-static-neutral-bluish-950));
-  --dsu-pv-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.05' intercept='.475'/%3E%3CfeFuncG type='linear' slope='.05' intercept='.475'/%3E%3CfeFuncB type='linear' slope='.05' intercept='.475'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
-  --dsu-pv-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.2' intercept='.4'/%3E%3CfeFuncG type='linear' slope='.2' intercept='.4'/%3E%3CfeFuncB type='linear' slope='.2' intercept='.4'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* ── Opt-in refinement knobs ────────────────────────────────────────────────
-   Each rule only takes effect when the plugin writes the corresponding
-   --dsu-* property; an unset var invalidates the declaration and the stock
-   class style wins, so the plugin changes nothing out of the box. */
-
-/* Corner radius: chat rows, inputs, dialogs and menus. */
-html[data-dsu-active='1'] [data-chat-anchor-key],
-html[data-dsu-active='1'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
-html[data-dsu-active='1'] textarea,
-html[data-dsu-active='1'] [role='dialog'],
-html[data-dsu-active='1'] [role='menu'] {
-  border-radius: var(--dsu-radius);
-}
-
-/* Surface shadow: dialogs and menus. */
-html[data-dsu-active='1'] [role='dialog'],
-html[data-dsu-active='1'] [role='menu'] {
-  box-shadow: var(--dsu-shadow);
-}
-
 /* Focus visibility: the Host only paints its ring outside pointer modality,
    and several plugin controls explicitly killed their outline. This rule is
    independent of the theme gate and follows the accent color, so keyboard
@@ -186,18 +98,6 @@ html[data-dsu-active='1'] [role='menu'] {
 :is(button, [role='button'], a[href], input, select, textarea, [role='tab'], [role='menuitem']):focus-visible {
   outline: 2px solid var(--dsu-accent, var(--dsw-alias-brand-primary));
   outline-offset: 2px;
-}
-
-/* Optional extra glow (strength scales with --dsu-focus-glow, 0 = none). A
-   soft halo OUTSIDE the crisp ring — it used to be a second 2px ring at offset
-   0, so the two concentric frames read as a doubled, misaligned border on
-   rounded pills. Nav cells are excluded: the Host kills their outline, so the
-   halo painted on its own as a stray blue haze around a settings row. */
-html[data-dsu-active='1'] input:focus-visible,
-html[data-dsu-active='1'] textarea:focus-visible,
-html[data-dsu-active='1'] button:not([class*='_navCell']):focus-visible,
-html[data-dsu-active='1'] [role='button']:focus-visible {
-  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--dsu-accent, #4176e6) calc(var(--dsu-focus-glow, 0) * 45%), transparent);
 }
 
 /* Settings nav rows already carry a filled 12px pill, and the Host sets

@@ -1,9 +1,7 @@
 /**
  * Settings-page switch: the reference site's liquid-glass switch
  * (LiquidGlass-Vue GlassSwitch, MIT) — a 137×60 track with a frosted knob that
- * swells into a clear lens while it travels. The three legacy appearances
- * (standard / rocker / bloom) are superseded by this one control; the
- * `switchStyle` config field is still accepted so old profiles keep loading.
+ * swells into a clear lens while it travels. One control everywhere.
  */
 import { GlassSwitch } from './glass/GlassSwitch.tsx'
 
@@ -17,8 +15,6 @@ export interface DshSwitchProps {
   label: string
   /** Dims and disables the control. */
   disabled?: boolean
-  /** Legacy appearance override; ignored (one glass switch now). */
-  style?: string
   /** Extra class for row-specific sizing. */
   className?: string
 }

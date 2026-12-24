@@ -5,7 +5,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { ShortcutConfig } from './client/config.ts';
-import type { HistoryPosition, MotionStyle, NewChatMotionStyle, PluginFeature, SidebarMotionStyle, SwitchStyle, ThemeSection } from './shared.ts';
+import type { HistoryPosition, MotionStyle, NewChatMotionStyle, PluginFeature, SidebarMotionStyle, ThemeSection } from './shared.ts';
 /** Plugin config shape accepted at the loader layer (flat theme + nested shortcuts). */
 interface UiCustomConfig extends Partial<ThemeSection> {
     /**
@@ -38,8 +38,6 @@ interface UiCustomConfig extends Partial<ThemeSection> {
     newChatMotionStyle?: NewChatMotionStyle;
     /** Settings-panel motion (dialog expansion, nav highlight, page switch), default true. */
     settingsMotionEnabled?: boolean;
-    /** Settings-page switch appearance (default 'standard'; see SWITCH_STYLES). */
-    switchStyle?: SwitchStyle;
     /**
      * Marketplace catalog source(s): raw manifest JSON URL(s) and/or GitHub
      * repo URL(s), comma/newline separated. Seeded into the settings namespace

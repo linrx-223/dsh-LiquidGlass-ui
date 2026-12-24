@@ -32,7 +32,6 @@ export interface ShortcutConfig {
   modelShortcuts: ModelShortcut[]
 }
 
-
 /**
  * Shipped shortcut defaults. The composer gestures default to their native
  * forms (Enter sends, Shift+Enter newlines), so an unconfigured profile is
@@ -52,60 +51,18 @@ export const SHORTCUT_DEFAULTS: ShortcutConfig = {
   modelShortcuts: [],
 }
 
-/** Every knob the plugin understands. New art options extend this interface. */
+/** Every knob the plugin understands. */
 export interface CustomThemeConfig extends LiquidGlassConfig {
   /** Preset id from presets.ts ('' = none; preset fields merge under explicit config). */
   preset: string
-  /** Wallpaper URL or web-served path (empty string = plugin off). */
-  wallpaper: string
-  /** Frosted-glass blur radius on the app root, px (0 disables). Resolved from `glass` unless explicitly set. */
-  wallpaperBlur: number
-  /** Glass level: high-level frosted-glass choice driving blur + saturation. */
-  glass: GlassLevel
   /** Accent color; the whole deepseek ramp is derived from it. */
   accent: string
-  /** Derive the accent color automatically from the wallpaper (overrides `accent` on success). */
-  autoAccent: boolean
-  /** Main surface opacity, 0–100 (chat/details columns). */
-  surfaceOpacity: number
-  /** Sidebar surface opacity, 0–100. */
-  sidebarOpacity: number
-  /** Chat column opacity, 0–100 (read via --dsw-chat-surface). */
-  chatSurfaceOpacity: number
-  /** Composer input opacity, 0–100. */
-  inputOpacity: number
-  /** Code block / inline code opacity, 0–100. */
-  codeBlockOpacity: number
-  /** Dark-mode surface opacity, 0–100 (defaults to surfaceOpacity when unset). */
-  darkSurfaceOpacity?: number
-  /** Light-theme tone-blend wash over the wallpaper (CSS gradient; empty = none). */
-  gradient: string
-  /** Dark-theme scrim strength over the wallpaper, 0–100. */
-  darkScrim: number
   /** Interface font stack override (empty = theme default). */
   fontFamily: string
   /** Code-font stack override (empty = theme default; pairs with fontFamily). */
   codeFontFamily: string
   /** Whole-UI font scale, 0.9–1.1 in 0.05 steps (1 = stock size). */
   fontScale: number
-  /** Tint the scrollbar with the accent color. */
-  scrollbarAccent: boolean
-  /** Soft inset vignette on the app root. */
-  vignette: boolean
-  /**
-   * Opt-in refinement knobs. Every knob defaults to its neutral value
-   * ('inherit' / ''): the plugin changes nothing until the user picks one.
-   */
-  /** Corner radius: 'inherit' | 'sm' | 'md' | 'lg' | 'xl'. */
-  cornerRadius: CornerRadius
-  /** Surface shadow: 'inherit' | 'none' | 'soft' | 'medium' | 'strong'. */
-  surfaceShadow: SurfaceShadow
-  /** Focus glow: 'inherit' | 'on'. */
-  focusGlow: FocusGlow
-  /** Wallpaper tone overlay: 'inherit' | 'soft' | 'dim' | 'bright'. */
-  wallpaperTone: WallpaperTone
-  /** Dark-mode accent override ('' = inherit the main accent). */
-  darkAccent: string
   /** Raw CSS appended verbatim (escape hatch for personal tweaks). */
   customCss: string
   /** Extra CSS custom properties written onto <html> (escape hatch). */
@@ -118,164 +75,17 @@ export interface CustomThemeConfig extends LiquidGlassConfig {
    * the listed features register. Loader-level selection, not a theme knob.
    */
   features?: readonly PluginFeature[]
-  /**
-   * GitHub raw marketplace manifest URL. Read straight from the raw loader
-   * config (never through normalizeConfig): the client apply() receives no
-   * loader config, so this only takes effect when a caller passes it
-   * directly; the remote default is used otherwise.
-   */
-  marketplaceUrl?: string
 }
 
-/** Frosted-glass levels: a high-level "how translucent" choice. */
-export type GlassLevel = 'off' | 'light' | 'frosted' | 'mica'
-
-/** Opt-in corner radius (inherit = keep the stock look). */
-export type CornerRadius = 'inherit' | 'sm' | 'md' | 'lg' | 'xl'
-/** Opt-in surface shadow (inherit = keep the stock look). */
-export type SurfaceShadow = 'inherit' | 'none' | 'soft' | 'medium' | 'strong'
-/** Opt-in focus glow (inherit = stock focus, no added ring). */
-export type FocusGlow = 'inherit' | 'on'
-/** Opt-in wallpaper tone overlay (inherit = untouched wallpaper). */
-export type WallpaperTone = 'inherit' | 'soft' | 'dim' | 'bright'
-
-/** Valid corner-radius values (in UI order). */
-export const CORNER_RADIUS_LEVELS: readonly CornerRadius[] = ['inherit', 'sm', 'md', 'lg', 'xl']
-/** Valid surface-shadow values (in UI order). */
-export const SURFACE_SHADOW_LEVELS: readonly SurfaceShadow[] = ['inherit', 'none', 'soft', 'medium', 'strong']
-/** Valid focus-glow values. */
-export const FOCUS_GLOW_LEVELS: readonly FocusGlow[] = ['inherit', 'on']
-/** Valid wallpaper-tone values (in UI order). */
-export const WALLPAPER_TONE_LEVELS: readonly WallpaperTone[] = ['inherit', 'soft', 'dim', 'bright']
-
-const isOneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
-  typeof value === 'string' && (options as readonly string[]).includes(value) ? value as T : fallback
-
-export const isCornerRadius = (value: unknown): value is CornerRadius =>
-  typeof value === 'string' && (CORNER_RADIUS_LEVELS as readonly string[]).includes(value)
-export const isSurfaceShadow = (value: unknown): value is SurfaceShadow =>
-  typeof value === 'string' && (SURFACE_SHADOW_LEVELS as readonly string[]).includes(value)
-export const isFocusGlow = (value: unknown): value is FocusGlow =>
-  typeof value === 'string' && (FOCUS_GLOW_LEVELS as readonly string[]).includes(value)
-export const isWallpaperTone = (value: unknown): value is WallpaperTone =>
-  typeof value === 'string' && (WALLPAPER_TONE_LEVELS as readonly string[]).includes(value)
-
-/** Corner radius px per level ('inherit' keeps the stock look and is handled by the caller). */
-export const CORNER_RADIUS_PX: Readonly<Record<string, number>> = { sm: 6, md: 10, lg: 14, xl: 18 }
-
-/** One surface-shadow recipe: offset-y and blur in px, ink alpha in %. */
-export interface SurfaceShadowRecipe {
-  readonly y: number
-  readonly blur: number
-  readonly alpha: number
-}
-
-/**
- * Surface-shadow recipe per level ('inherit' keeps the stock look and is
- * handled by the caller). Shared by the applier (full size) and the previews
- * (scaled geometry, same ink).
- */
-export const SURFACE_SHADOW_RECIPE: Readonly<Record<Exclude<SurfaceShadow, 'inherit'>, SurfaceShadowRecipe>> = {
-  none: { y: 0, blur: 0, alpha: 0 },
-  soft: { y: 8, blur: 24, alpha: 10 },
-  medium: { y: 14, blur: 36, alpha: 16 },
-  strong: { y: 24, blur: 56, alpha: 26 },
-}
-
-/**
- * Box-shadow for one surface-shadow recipe. Previews pass a scale below 1 to
- * shrink the geometry for their smaller canvas while keeping the real ink.
- * @param recipe - the level's offset / blur / alpha.
- * @param scale - geometry multiplier (1 = the real interface).
- * @returns a CSS box-shadow value ('none' for the shadowless recipe).
- */
-export function surfaceShadowCss(recipe: SurfaceShadowRecipe, scale = 1): string {
-  if (recipe.y === 0) return 'none'
-  const px = (value: number): string => String(Math.round(value * scale * 100) / 100)
-  return `0 ${px(recipe.y)}px ${px(recipe.blur)}px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) ${recipe.alpha}%, transparent)`
-}
-
-/**
- * Tone-overlay layer per wallpaper-tone level ('inherit' is handled by the
- * caller). Must be a valid `background-image` layer — a solid gradient, since
- * a bare color would invalidate the whole background-image declaration.
- */
-export const WALLPAPER_TONE_CSS: Readonly<Record<string, string>> = {
-  soft: 'linear-gradient(color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 16%, transparent), color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 16%, transparent))',
-  dim: 'linear-gradient(color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 34%, transparent), color-mix(in srgb, var(--dsw-static-neutral-bluish-950) 34%, transparent))',
-  bright: 'linear-gradient(color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 12%, transparent), color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 12%, transparent))',
-}
-
-/** Blur radius + saturation per glass level (mica ≈ subtle static tint, frosted ≈ strong acrylic). */
-export const GLASS_LEVELS: Readonly<Record<GlassLevel, { blur: number; saturate: number }>> = {
-  off: { blur: 0, saturate: 1 },
-  light: { blur: 6, saturate: 1.15 },
-  frosted: { blur: 14, saturate: 1.25 },
-  mica: { blur: 22, saturate: 1.1 },
-}
-
-const isGlassLevel = (value: unknown): value is GlassLevel =>
-  typeof value === 'string' && Object.hasOwn(GLASS_LEVELS, value)
-
-/**
- * Resolve the effective blur radius: an explicitly set `wallpaperBlur` always
- * wins; otherwise the glass level's default blur applies. The saturation
- * factor always comes from the level.
- * @param raw - the user's raw config (explicitness is judged against it).
- * @returns the effective { blur, saturate } pair.
- */
-export function resolveGlass(raw: Partial<CustomThemeConfig> | undefined): { blur: number; saturate: number } {
-  const level = isGlassLevel(raw?.glass) ? raw.glass : DEFAULTS.glass
-  const base = GLASS_LEVELS[level]
-  const explicit = typeof raw?.wallpaperBlur === 'number'
-    ? clampNumber(raw.wallpaperBlur, 0, 60, base.blur)
-    : base.blur
-  return { blur: explicit, saturate: base.saturate }
-}
-
-/**
- * Whether the loader layers pin the blur radius: a `wallpaperBlur` set
- * explicitly by the raw layer or by the preset outranks every glass level's
- * default radius, including one chosen later in the settings section.
- * @param raw - the profile-level plugin config.
- * @param preset - the resolved preset partial (undefined when none matched).
- * @returns true when an explicit radius must survive section overlays.
- */
-export const hasExplicitBlur = (
-  raw: Partial<CustomThemeConfig> | undefined,
-  preset: Partial<CustomThemeConfig> | undefined,
-): boolean => typeof raw?.wallpaperBlur === 'number' || typeof preset?.wallpaperBlur === 'number'
-
-/**
- * Shipped defaults: deliberately neutral — no wallpaper, stock blue accent,
- * opaque surfaces. Out of the box the plugin changes nothing; users compose
- * their own look with a preset and/or explicit fields in their profile row.
- */
+/** Shipped defaults: deliberately neutral — stock blue accent, stock fonts,
+ * liquid glass off. Out of the box the plugin changes nothing. */
 export const DEFAULTS: CustomThemeConfig = {
   ...LIQUID_GLASS_DEFAULTS,
   preset: '',
-  wallpaper: '',
-  wallpaperBlur: 14,
-  glass: 'frosted',
   accent: '#4176e6',
-  autoAccent: false,
-  surfaceOpacity: 100,
-  sidebarOpacity: 100,
-  chatSurfaceOpacity: 100,
-  inputOpacity: 100,
-  codeBlockOpacity: 100,
-  gradient: '',
-  darkScrim: 0,
   fontFamily: '',
   codeFontFamily: '',
   fontScale: 1,
-  scrollbarAccent: false,
-  vignette: false,
-  cornerRadius: 'inherit',
-  surfaceShadow: 'inherit',
-  focusGlow: 'inherit',
-  wallpaperTone: 'inherit',
-  darkAccent: '',
   customCss: '',
   customVars: {},
   shortcuts: { ...SHORTCUT_DEFAULTS },
@@ -290,12 +100,6 @@ export const clampNumber = (value: unknown, lo: number, hi: number, fallback: nu
 /** Trim a string, returning the fallback when empty/non-string. */
 export const cleanString = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : fallback
-
-const toBoolean = (value: unknown, fallback: boolean): boolean =>
-  typeof value === 'boolean' ? value : fallback
-
-const toPercent = (value: unknown, fallback: number): number =>
-  clampNumber(value, 0, 100, fallback)
 
 const toVars = (value: unknown): Record<string, string> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
@@ -354,48 +158,13 @@ export function normalizeConfig(
   preset: Partial<CustomThemeConfig> | undefined,
 ): CustomThemeConfig {
   const merged = { ...DEFAULTS, ...preset, ...raw }
-  const surfaceOpacity = toPercent(merged.surfaceOpacity, DEFAULTS.surfaceOpacity)
-  // darkSurfaceOpacity is derived: explicit (raw/preset) value, else surfaceOpacity.
-  const darkSurfaceOpacity = merged.darkSurfaceOpacity === undefined
-    ? surfaceOpacity
-    : toPercent(merged.darkSurfaceOpacity, surfaceOpacity)
-  const glass = isGlassLevel(merged.glass) ? merged.glass : DEFAULTS.glass
-  // The radius follows the effective glass level. Only a layer that sets
-  // `wallpaperBlur` explicitly pins it (the raw layer outranks the preset), so
-  // a preset's `glass` reaches the blur exactly like a raw `glass` does.
-  const { blur } = resolveGlass(
-    typeof raw?.wallpaperBlur === 'number' ? raw
-      : typeof preset?.wallpaperBlur === 'number' ? preset
-        : { glass },
-  )
   return {
     preset: cleanString(merged.preset, DEFAULTS.preset),
-    wallpaper: cleanString(merged.wallpaper, DEFAULTS.wallpaper),
-    wallpaperBlur: blur,
-    glass,
     accent: cleanString(merged.accent, DEFAULTS.accent),
-    autoAccent: toBoolean(merged.autoAccent, DEFAULTS.autoAccent),
-    surfaceOpacity,
-    sidebarOpacity: toPercent(merged.sidebarOpacity, DEFAULTS.sidebarOpacity),
-    chatSurfaceOpacity: toPercent(merged.chatSurfaceOpacity, DEFAULTS.chatSurfaceOpacity),
-    inputOpacity: toPercent(merged.inputOpacity, DEFAULTS.inputOpacity),
-    codeBlockOpacity: toPercent(merged.codeBlockOpacity, DEFAULTS.codeBlockOpacity),
-    darkSurfaceOpacity,
-    gradient: typeof merged.gradient === 'string' && merged.gradient.trim() !== ''
-      ? merged.gradient.trim()
-      : '',
-    darkScrim: toPercent(merged.darkScrim, DEFAULTS.darkScrim),
     fontFamily: typeof merged.fontFamily === 'string' ? merged.fontFamily.trim() : '',
     codeFontFamily: typeof merged.codeFontFamily === 'string' ? merged.codeFontFamily.trim() : '',
     // Whole-UI font scale: clamp to 0.9–1.1 and snap to 0.05 steps (1 = stock).
     fontScale: Math.round(clampNumber(merged.fontScale, 0.9, 1.1, DEFAULTS.fontScale) * 20) / 20,
-    scrollbarAccent: toBoolean(merged.scrollbarAccent, DEFAULTS.scrollbarAccent),
-    vignette: toBoolean(merged.vignette, DEFAULTS.vignette),
-    cornerRadius: isOneOf(merged.cornerRadius, CORNER_RADIUS_LEVELS, DEFAULTS.cornerRadius),
-    surfaceShadow: isOneOf(merged.surfaceShadow, SURFACE_SHADOW_LEVELS, DEFAULTS.surfaceShadow),
-    focusGlow: isOneOf(merged.focusGlow, FOCUS_GLOW_LEVELS, DEFAULTS.focusGlow),
-    wallpaperTone: isOneOf(merged.wallpaperTone, WALLPAPER_TONE_LEVELS, DEFAULTS.wallpaperTone),
-    darkAccent: cleanString(merged.darkAccent, DEFAULTS.darkAccent),
     customCss: typeof merged.customCss === 'string' ? merged.customCss : '',
     customVars: toVars(merged.customVars),
     ...normalizeLiquidGlass(merged),
@@ -405,10 +174,6 @@ export function normalizeConfig(
 
 /** All supported knob names (drives docs and future settings UI). */
 export const CONFIG_KEYS: readonly (keyof CustomThemeConfig)[] = [
-  'preset', 'wallpaper', 'wallpaperBlur', 'glass', 'accent', 'autoAccent',
-  'surfaceOpacity', 'sidebarOpacity', 'chatSurfaceOpacity', 'inputOpacity',
-  'codeBlockOpacity', 'darkSurfaceOpacity', 'gradient', 'darkScrim',
-  'fontFamily', 'codeFontFamily', 'fontScale', 'scrollbarAccent', 'vignette', 'cornerRadius', 'surfaceShadow',
-  'focusGlow', 'wallpaperTone', 'darkAccent', 'customCss', 'customVars',
-  'shortcuts',
+  'preset', 'accent', 'fontFamily', 'codeFontFamily', 'fontScale',
+  'customCss', 'customVars', 'shortcuts',
 ]

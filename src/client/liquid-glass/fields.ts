@@ -5,8 +5,7 @@
  * normalizer, the DOM applier and the settings panel share one source of
  * truth. Visual language ported from Kyant0/AndroidLiquidGlass: a rounded
  * glass body with blurred/saturated backdrop, edge refraction (SDF
- * displacement), chromatic dispersion, specular rim, moving sheen and a
- * depth darkening.
+ * displacement), specular rim and depth darkening.
  */
 
 /** Root attribute that gates the whole material. */
@@ -28,7 +27,6 @@ export const LG_SURFACES = [
   { key: 'composer', field: 'liquidGlassSurfaceComposer', sel: ["[class*='_composerSeat'] [class*='_card']"], pseudo: true, lens: true, defaultOn: true },
   { key: 'sidebar', field: 'liquidGlassSurfaceSidebar', sel: ["[class*='_sidebarCol']"], pseudo: false, lens: true, defaultOn: false, layer: true },
   { key: 'header', field: 'liquidGlassSurfaceHeader', sel: ["[class*='_centerCol'] header"], pseudo: false, lens: true, defaultOn: false },
-  { key: 'code', field: 'liquidGlassSurfaceCode', sel: ["[class*='_fenceSeat'] [class*='_block']"], pseudo: false, lens: false, defaultOn: false },
 ] as const
 
 /** One selectable surface descriptor (see {@link LG_SURFACES}). */
@@ -39,22 +37,13 @@ export type LiquidGlassSurfaceKey = LiquidGlassSurface['key']
 export type LiquidGlassSurfaceField = LiquidGlassSurface['field']
 
 /** Numeric knobs: field → [min, max, fallback].
- * Fallbacks follow the reference library's `lens(12dp, 24dp)`, its
- * `blur(2dp) + saturate(1.5)` vibrancy and its absence of a brightness pass;
- * the band:displacement ratio of 1:2 is what compresses the edge. */
+ * Fallbacks follow the reference library's `lens(12dp, 24dp)` and its
+ * `blur(2dp) + saturate(1.5)` vibrancy. */
 export const LG_NUMBERS = {
   liquidGlassBase: [0, 100, 0],
-  liquidGlassFill: [0, 60, 10],
-  liquidGlassBlur: [0, 60, 2],
-  liquidGlassSaturate: [100, 300, 150],
-  liquidGlassBrightness: [80, 140, 100],
-  liquidGlassRefractionHeight: [0, 48, 12],
+  liquidGlassBlur: [0, 30, 2],
   liquidGlassRefractionAmount: [0, 40, 24],
-  liquidGlassDispersion: [0, 10, 0],
-  liquidGlassRim: [0, 100, 60],
-  liquidGlassSheen: [0, 100, 0],
-  liquidGlassSheenSpeed: [4, 30, 22],
-  liquidGlassRadius: [8, 40, 24],
+  liquidGlassRadius: [8, 32, 24],
   liquidGlassShadow: [0, 100, 60],
 } as const satisfies Record<string, readonly [number, number, number]>
 
@@ -64,13 +53,11 @@ export type LiquidGlassNumberField = keyof typeof LG_NUMBERS
 /** The full material configuration (normalized). */
 export type LiquidGlassConfig = {
   liquidGlassEnabled: boolean
-  liquidGlassDepth: boolean
 } & { [K in LiquidGlassNumberField]: number } & { [K in LiquidGlassSurfaceField]: boolean }
 
 /** Every settings field the material owns (drives reset + host preservation). */
 export const LG_FIELDS = [
   'liquidGlassEnabled',
-  'liquidGlassDepth',
   ...Object.keys(LG_NUMBERS),
   ...LG_SURFACES.map(surface => surface.field),
 ] as readonly (keyof LiquidGlassConfig)[]
@@ -78,18 +65,9 @@ export const LG_FIELDS = [
 /** Shipped material defaults (the master switch is off until the user opts in). */
 export const LIQUID_GLASS_DEFAULTS = {
   liquidGlassEnabled: false,
-  liquidGlassDepth: true,
   liquidGlassBase: 0,
-  liquidGlassFill: 10,
   liquidGlassBlur: 2,
-  liquidGlassSaturate: 150,
-  liquidGlassBrightness: 100,
-  liquidGlassRefractionHeight: 12,
   liquidGlassRefractionAmount: 24,
-  liquidGlassDispersion: 0,
-  liquidGlassRim: 60,
-  liquidGlassSheen: 0,
-  liquidGlassSheenSpeed: 22,
   liquidGlassRadius: 24,
   liquidGlassShadow: 60,
   liquidGlassSurfaceDialog: true,
@@ -97,26 +75,23 @@ export const LIQUID_GLASS_DEFAULTS = {
   liquidGlassSurfaceComposer: true,
   liquidGlassSurfaceSidebar: false,
   liquidGlassSurfaceHeader: false,
-  liquidGlassSurfaceCode: false,
 } as const satisfies LiquidGlassConfig
 
-/** Material presets: one click applies a coherent bundle. Every bundle keeps
- * the reference band:displacement ratio of 1:2 — a band wider than the
- * displacement is what turns the fold back into a smear. */
-export const LG_PRESETS: readonly { id: string; values: Partial<LiquidGlassConfig> }[] = [
-  {
-    id: 'clear',
-    values: { liquidGlassBase: 0, liquidGlassFill: 6, liquidGlassBlur: 2, liquidGlassSaturate: 160, liquidGlassBrightness: 100, liquidGlassRefractionHeight: 12, liquidGlassRefractionAmount: 24, liquidGlassDispersion: 0, liquidGlassRim: 75, liquidGlassSheen: 45, liquidGlassSheenSpeed: 9, liquidGlassRadius: 26, liquidGlassShadow: 45 },
-  },
-  {
-    id: 'frosted',
-    values: { liquidGlassBase: 20, liquidGlassFill: 10, liquidGlassBlur: 3, liquidGlassSaturate: 150, liquidGlassBrightness: 100, liquidGlassRefractionHeight: 12, liquidGlassRefractionAmount: 20, liquidGlassDispersion: 0, liquidGlassRim: 60, liquidGlassSheen: 25, liquidGlassSheenSpeed: 22, liquidGlassRadius: 24, liquidGlassShadow: 60 },
-  },
-  {
-    id: 'thick',
-    values: { liquidGlassBase: 35, liquidGlassFill: 16, liquidGlassBlur: 6, liquidGlassSaturate: 170, liquidGlassBrightness: 100, liquidGlassRefractionHeight: 14, liquidGlassRefractionAmount: 28, liquidGlassDispersion: 6, liquidGlassRim: 85, liquidGlassSheen: 35, liquidGlassSheenSpeed: 16, liquidGlassRadius: 30, liquidGlassShadow: 80 },
-  },
-]
+const clampPercent = (value: number): number => Math.min(100, Math.max(0, value))
+
+/**
+ * Glass body fill derived from 通透度 (0–100). Higher transparency thins the
+ * glass body: 0 → 10% (the old default), 100 → 5%.
+ */
+export const liquidGlassFillOf = (base: number): number =>
+  0.05 + 0.05 * (1 - clampPercent(base) / 100)
+
+/**
+ * Underlying surface alpha derived from 通透度 (0–100). Higher transparency
+ * lets more of the backdrop through: 0 → 100%, 100 → 10%.
+ */
+export const liquidGlassSurfaceAlphaOf = (base: number): number =>
+  1 - 0.9 * clampPercent(base) / 100
 
 /** Clamp a number into [lo, hi], falling back when absent/non-finite. */
 const clamp = (value: unknown, lo: number, hi: number, fallback: number): number => {
@@ -133,7 +108,6 @@ export function normalizeLiquidGlass(raw: unknown): LiquidGlassConfig {
   const source = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {}
   const out = { ...LIQUID_GLASS_DEFAULTS } as Record<string, unknown>
   out.liquidGlassEnabled = source.liquidGlassEnabled === true
-  out.liquidGlassDepth = source.liquidGlassDepth !== false
   for (const [field, range] of Object.entries(LG_NUMBERS)) {
     out[field] = clamp(source[field], range[0], range[1], range[2])
   }

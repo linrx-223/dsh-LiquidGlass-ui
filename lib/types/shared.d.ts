@@ -16,52 +16,19 @@ export declare const FEATURES: readonly ["history", "markdown", "appearance", "m
 /** One opt-in plugin feature id (see {@link FEATURES}). */
 export type PluginFeature = typeof FEATURES[number];
 /**
- * Runtime-editable theme fields (the "外观" section). Mirrors
- * CustomThemeConfig. Keys are always present in the resolved section; values
- * may be undefined while the scope has not resolved yet.
+ * Runtime-editable theme fields (the 外观 section). Mirrors the remaining
+ * CustomThemeConfig fields. Keys are always present in the resolved section;
+ * values may be undefined while the scope has not resolved yet.
  */
 export interface ThemeSection extends Partial<LiquidGlassConfig> {
-    wallpaper: string | undefined;
-    glass: string | undefined;
+    /** Accent color; the whole deepseek ramp is derived from it. */
     accent: string | undefined;
-    autoAccent: boolean | undefined;
-    surfaceOpacity: number | undefined;
-    sidebarOpacity: number | undefined;
-    chatSurfaceOpacity: number | undefined;
-    inputOpacity: number | undefined;
-    codeBlockOpacity: number | undefined;
-    darkSurfaceOpacity: number | undefined;
-    gradient: string | undefined;
-    darkScrim: number | undefined;
+    /** Interface font stack override (empty = theme default). */
     fontFamily: string | undefined;
     /** Code-font stack override ('' = theme default; pairs with fontFamily). */
     codeFontFamily: string | undefined;
     /** Whole-UI font scale, 0.9–1.1 (1 = stock size, step 0.05). */
     fontScale: number | undefined;
-    scrollbarAccent: boolean | undefined;
-    vignette: boolean | undefined;
-    /**
-     * Opt-in refinement knobs. Every knob defaults to its neutral value
-     * ('inherit' / ''), so installing the plugin changes nothing: each maps to a
-     * --dsu-* variable that is only written when the user picks a non-neutral
-     * value (and 'inherit' keeps the stock look).
-     */
-    /** Corner radius: 'inherit' | 'sm' | 'md' | 'lg' | 'xl'. */
-    cornerRadius: string | undefined;
-    /** Surface shadow: 'inherit' | 'none' | 'soft' | 'medium' | 'strong'. */
-    surfaceShadow: string | undefined;
-    /** Focus glow: 'inherit' | 'on'. */
-    focusGlow: string | undefined;
-    /** Wallpaper tone overlay: 'inherit' | 'soft' | 'dim' | 'bright'. */
-    wallpaperTone: string | undefined;
-    /** Dark-mode accent override ('' = inherit the main accent). */
-    darkAccent: string | undefined;
-    /**
-     * User's own presets ("另存为我的预设"): id → JSON string of
-     * `{ name, config }`. Stored in the settings document so they survive
-     * reloads and can be one-click restored from the preset gallery.
-     */
-    myPresets?: Record<string, string>;
     /**
      * Render messages the user sends as Markdown (headings / lists / code
      * blocks). Defaults to true; the General-settings row can turn it off for
@@ -69,47 +36,30 @@ export interface ThemeSection extends Partial<LiquidGlassConfig> {
      */
     renderUserMarkdown?: boolean;
     /**
-     * Conversation entrance motion: when a conversation loads or switches,
-     * freshly mounted messages fade in with a subtle rise instead of popping in
-     * at once. Defaults to true; the 动效 settings section can turn it off.
+     * Interface motion master switch: controls conversation, sidebar,
+     * new-conversation, selection-box and settings-panel motion together.
+     * Defaults to true; the 外观 → 动效 card turns it off.
      */
     motionEnabled?: boolean;
     /**
      * Which entrance-motion style fresh messages use ('fade-up' default;
-     * see MOTION_STYLES). Only meaningful while motionEnabled is on.
+     * see MOTION_STYLES).
      */
     motionStyle?: MotionStyle;
     /**
      * Which entrance-motion style the sidebar tree uses ('slide-left' default;
-     * see SIDEBAR_MOTION_STYLES). Independently selectable from the
-     * transcript's style — the sidebar rail suits horizontal motion.
+     * see SIDEBAR_MOTION_STYLES).
      */
     sidebarMotionStyle?: SidebarMotionStyle;
-    /**
-     * Sidebar motion (initial tree entrance + workspace-group expand rows).
-     * Defaults to true; the 动效 settings section can turn it off.
-     */
+    /** Sidebar motion (initial tree entrance + workspace-group expand rows). */
     sidebarMotionEnabled?: boolean;
-    /**
-     * The persistent selection-box trace on the active sidebar row. Defaults
-     * to true; the 动效 settings section can turn it off.
-     */
+    /** The persistent selection-box trace on the active sidebar row. */
     selectionMotionEnabled?: boolean;
-    /**
-     * The blank-session entrance (a brand-new conversation's welcome dialog
-     * fades in). Defaults to true; the 动效 settings section can turn it off.
-     */
+    /** The blank-session entrance (a brand-new conversation's welcome dialog). */
     newChatMotionEnabled?: boolean;
-    /**
-     * Which entrance style the blank-session (new conversation) dialog uses
-     * ('reveal' default; see NEW_CHAT_MOTION_STYLES).
-     */
+    /** Which entrance style the blank-session dialog uses ('reveal' default). */
     newChatMotionStyle?: NewChatMotionStyle;
-    /**
-     * Settings-panel motion: the settings dialog expands from the lower-left,
-     * nav rows fade their highlight, and section pages fade in on switch.
-     * Defaults to true; the 动效 settings section can turn it off.
-     */
+    /** Settings-panel motion: dialog expansion, nav highlight, page fade. */
     settingsMotionEnabled?: boolean;
 }
 /** One one-to-one model shortcut: a key combo that jumps to a specific model. */
@@ -179,35 +129,13 @@ export declare const DEFAULT_SIDEBAR_MOTION_STYLE: SidebarMotionStyle;
 /** Guard for a SidebarMotionStyle value (unknown ids fall back to the default). */
 export declare const isSidebarMotionStyle: (value: unknown) => value is SidebarMotionStyle;
 /**
- * Settings-page switch appearances: `standard` (the host's own 36×20 switch,
- * with the ink-drop animation), `rocker` (a wall switch tilts in perspective)
- * and `bloom` (six petals unfold around the hub). All three keep the checkbox
- * semantics: a button with role="switch" and aria-checked.
- */
-export declare const SWITCH_STYLES: readonly ["standard", "rocker", "bloom"];
-/** One switch appearance id (see {@link SWITCH_STYLES}). */
-export type SwitchStyle = typeof SWITCH_STYLES[number];
-/** Shipped switch appearance (the host-standard switch). */
-export declare const DEFAULT_SWITCH_STYLE: SwitchStyle;
-/**
- * Legacy ids from the first port: the ink switch was renamed to `standard`
- * (same ink-drop animation, host-standard geometry). Reading an old value
- * falls back to `standard` instead of clearing the user's choice.
- */
-export declare const SWITCH_STYLE_ALIASES: Readonly<Record<string, SwitchStyle>>;
-/** Guard for a current SwitchStyle value (legacy ids are not accepted). */
-export declare const isSwitchStyle: (value: unknown) => value is SwitchStyle;
-/** Normalize a stored switch style, mapping the legacy `ink` id to `standard`. */
-export declare const normalizeSwitchStyle: (value: unknown) => SwitchStyle;
-/**
  * One curated motion combo: a single click applies the whole configuration
- * (every toggle + every style), so a user who wants motion without tuning each
- * option can adopt a preset as-is. Presets are pure configuration bundles —
+ * (every toggle + every style). Presets are pure configuration bundles —
  * they are not persisted as a field; the applied values land in the ordinary
- * settings document and stay editable afterwards.
+ * settings document.
  */
 export interface MotionPresetConfig {
-    /** Conversation entrance-motion toggle. */
+    /** Interface motion master switch. */
     motionEnabled: boolean;
     /** Transcript entrance style. */
     motionStyle: MotionStyle;
@@ -225,19 +153,19 @@ export interface MotionPresetConfig {
     settingsMotionEnabled: boolean;
 }
 /** One curated motion-combo preset id (see {@link MOTION_PRESETS}). */
-export type MotionPresetId = 'fluid' | 'elegant' | 'minimal';
+export type MotionPresetId = 'standard' | 'soft' | 'vivid';
 /** One curated motion-combo preset (see {@link MOTION_PRESETS}). */
 export interface MotionPreset {
-    /** Stable preset id (labels live in the motion locales). */
+    /** Stable preset id (labels live in the appearance locales). */
     id: MotionPresetId;
     /** The full motion configuration the preset applies. */
     config: MotionPresetConfig;
 }
 /**
  * The three curated motion presets, in display order. Personality:
- * fluid — a lively cascade (rise-scale rows, sliding sidebar, everything on);
- * elegant — a quiet high-end feel (soft blur, plain sidebar fade, bloom);
- * minimal — barely-there fades with the selection box and settings motion off.
+ * standard — the shipped defaults (fade-up rows, sliding sidebar, reveal);
+ * soft — barely-there fades with selection box and settings motion off;
+ * vivid — a lively cascade (rise-scale rows, sliding sidebar, everything on).
  */
 export declare const MOTION_PRESETS: readonly MotionPreset[];
 /** Guard for a MotionPresetId value. */
@@ -295,11 +223,5 @@ export interface UiCustomSection extends ThemeSection, ShortcutsSection, History
     discoverSort?: 'stars' | 'date';
     /** How many discovered entries to show (1–100, default 30). */
     discoverLimit?: number;
-    /**
-     * Which appearance every settings-page switch uses (ink / rocker / bloom,
-     * see SWITCH_STYLES). Defaults to the ink switch; the 动效 section's style
-     * row changes it and the whole page re-renders live.
-     */
-    switchStyle?: SwitchStyle;
 }
 //# sourceMappingURL=shared.d.ts.map

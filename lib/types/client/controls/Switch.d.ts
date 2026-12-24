@@ -8,8 +8,6 @@ export interface DshSwitchProps {
     label: string;
     /** Dims and disables the control. */
     disabled?: boolean;
-    /** Legacy appearance override; ignored (one glass switch now). */
-    style?: string;
     /** Extra class for row-specific sizing. */
     className?: string;
 }

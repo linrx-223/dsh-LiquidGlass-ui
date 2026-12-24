@@ -10,7 +10,7 @@
  * exactly like a user deleting the text — no host internals are touched.
  */
 
-/** Poll cadence (matches the thinking-orb enhancer; cheap querySelector scan). */
+/** Poll cadence for the composer draft check (cheap querySelector scan). */
 const POLL_MS = 160
 
 function labels(): { clear: string } {

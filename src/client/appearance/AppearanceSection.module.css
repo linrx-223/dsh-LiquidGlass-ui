@@ -1,4 +1,4 @@
-/* Appearance section styles: glass form rows over the frosted wallpaper. */
+/* Appearance section: three calm cards — 液态玻璃, 配色与字体, 动效. */
 
 .section {
   display: flex;
@@ -20,85 +20,72 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* The ui-theme preference row (merged from General) renders in its own block. */
-.preference {
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 78%, transparent);
-}
-
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--dsu-space-3, 12px);
-  padding: var(--dsu-space-3, 12px);
-  border-radius: 18px;
+  gap: 12px;
+  padding: 16px 18px;
+  background: light-dark(
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 88%, transparent),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-900) 78%, transparent)
+  );
 }
 
-.row {
-  display: grid;
-  grid-template-columns: var(--dsu-label-col, 140px) minmax(0, 1fr);
-  gap: var(--dsu-space-2, 8px);
-  align-items: center;
+.cardTitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
 }
 
-/* Parameter-group card header: title + group reset action. */
-.groupHeader {
+.cardDesc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.switchRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
 }
 
-.groupReset {
-  flex: none;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
-  background: none;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 22px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 120ms ease, color 120ms ease;
+.rowTitle {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
 }
 
-.groupReset:hover:not(:disabled) {
-  border-color: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-brand-primary);
+.rowDesc {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
-.groupReset:disabled {
-  cursor: default;
-  opacity: 0.5;
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-/* 随机灵感: accent-outlined pill in the preview card header. */
-.inspire {
-  flex: none;
-  height: 24px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
-  color: var(--dsw-alias-brand-primary);
-  font-size: 11px;
-  line-height: 22px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 120ms ease;
+.cardTitle + .fieldRow,
+.fieldRow + .fieldRow,
+.switchRow + .fieldRow {
+  padding-top: 12px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
 }
 
-.inspire:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
-}
-
-.inspire:disabled {
-  cursor: default;
-  opacity: 0.5;
+.fieldHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .label {
@@ -107,652 +94,19 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.hint {
-  grid-column: 2;
-  margin: -4px 0 0;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* Inline control groups (color swatch + hex text, etc.): the color block and
-   the text field sit on one baseline. */
-.slider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.text {
-  box-sizing: border-box;
-  height: var(--dsu-control-h, 32px);
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-control-radius, 6px);
-  background: var(--dsw-specific-input-major);
-  color: var(--dsw-alias-label-primary);
-  font-size: var(--dsu-font-md, 13px);
-  line-height: 30px;
-  font-family: var(--dsw-font-family, system-ui, sans-serif);
-}
-
-/* Selector tier: every appearance dropdown used to be a native <select>, whose
-   option list is painted by the OS (the screenshot showed the raw Windows
-   highlight), so no stylesheet could reach it. The trigger stays in the same
-   width slot as before and takes the liquid-glass palette through the local
-   --select-* variables: one declaration per state, and the material switch is
-   a single gated block at the end. */
-/* The trigger is a filled pill with a menu right below it: a 2px accent ring
-   2px OUTSIDE the pill (plus the focus glow) painted a blue halo into the
-   menu's top edge. Keep the keyboard ring inside the pill and drop the glow. */
-.select:focus-visible {
-  outline-offset: -2px !important;
-  box-shadow: var(--select-shadow, none) !important;
-}
-
-/* While its list is open the pill is the thing the menu is anchored to, and a
-   bright accent frame right above the card reads as the page piercing it. The
-   open menu is the focus indicator at that point, so the ring comes back the
-   moment the list closes. */
-.select[aria-expanded='true']:focus-visible {
-  outline: none;
-}
-
-.select {
-  box-sizing: border-box;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--dsu-control-h, 32px);
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--select-border, var(--dsw-alias-border-l2));
-  border-radius: var(--select-radius, var(--dsu-control-radius, 6px));
-  background: var(--select-bg, var(--dsw-specific-input-major));
-  box-shadow: var(--select-shadow, none);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: var(--dsu-font-md, 13px);
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.select:hover:not(:disabled) {
-  --select-bg: var(--dsw-alias-interactive-bg-hover);
-}
-
-.select:disabled {
-  cursor: default;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.selectLabel {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.selectChevron {
-  flex: none;
-  color: var(--dsw-alias-label-tertiary);
-  transition: transform 160ms ease;
-}
-
-.selectOpen .selectChevron {
-  transform: rotate(180deg);
-}
-
-/* Anchor wrapper the host Menu renders around the trigger (grid cell width). */
-.selectAnchor {
-  width: 100%;
-  min-width: 0;
-}
-
-/* The shared glass select trigger fills the appearance row's control column
-   (the component itself keeps its marketplace-sized max width). */
-.selectWide {
-  width: 100%;
-  max-width: none;
-}
-
-/* Liquid glass: the trigger takes the same palette as the card it opens —
-   fill tint, specular rim and the top highlight — so a closed dropdown
-   already reads as glass before its menu comes down. No backdrop-filter
-   here: the control sits on an already opaque card, so a blur would cost a
-   GPU layer and paint nothing (the opened menu carries the real material). */
-html[data-dsu-lg='1'] .select {
-  --select-bg: color-mix(in srgb, var(--dsu-lg-surface, var(--dsw-static-neutral-bluish-00)) calc(var(--dsu-lg-fill, 0.1) * 190%), transparent);
-  --select-border: color-mix(in srgb, var(--dsu-lg-rim-color, var(--dsw-static-neutral-bluish-00)) calc(var(--dsu-lg-rim-a, 0.6) * 34%), transparent);
-  --select-radius: calc(var(--dsu-lg-radius, 24px) * 0.5);
-  --select-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--dsu-lg-rim-color, var(--dsw-static-neutral-bluish-00)) calc(var(--dsu-lg-rim-a, 0.6) * 55%), transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--dsu-lg-edge, var(--dsw-static-neutral-bluish-950)) 16%, transparent),
-    0 2px 10px color-mix(in srgb, var(--dsu-lg-depth, var(--dsw-static-neutral-bluish-950)) 14%, transparent);
-}
-
-html[data-dsu-lg='1'] .select:hover:not(:disabled),
-html[data-dsu-lg='1'] .select.selectOpen {
-  --select-bg: color-mix(in srgb, var(--dsu-lg-surface, var(--dsw-static-neutral-bluish-00)) calc(var(--dsu-lg-fill, 0.1) * 260%), transparent);
-  --select-border: color-mix(in srgb, var(--dsu-lg-rim-color, var(--dsw-static-neutral-bluish-00)) calc(var(--dsu-lg-rim-a, 0.6) * 55%), transparent);
-}
-
-.color {
-  box-sizing: border-box;
-  width: 40px;
-  height: var(--dsu-control-h, 32px);
-  padding: 0;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-control-radius, 6px);
-  background: none;
-  cursor: pointer;
-}
-
-/* Fill the swatch box edge-to-edge so it lines up with the text field. */
-.color::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.color::-webkit-color-swatch {
-  border: none;
-}
-
-/* Range sliders: custom track + thumb with a distinct light/dark pair (the
-   native track does NOT follow color-scheme in this Chromium, so both modes
-   are drawn explicitly). The slid portion fills with the accent (--fill is
-   set inline per slider); light mode keeps a quiet light-gray rest, dark mode
-   uses a soft light overlay so the track stays visible without going pure
-   white. The thumb is an accent dot with a contrasting ring per mode. */
-.range {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 16px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--dsw-alias-brand-primary) var(--fill, 0%),
-    var(--dsw-static-neutral-bluish-300) var(--fill, 0%)
-  );
-  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l1);
-}
-
-.range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--dsw-alias-brand-primary);
-  border: 2px solid var(--dsw-static-neutral-bluish-00);
-  box-shadow: var(--dsw-shadow-lv1);
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-
-.range:hover::-webkit-slider-thumb,
-.range:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.18);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent), var(--dsw-shadow-lv2);
-}
-
-.range::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--dsw-static-neutral-bluish-300);
-}
-
-.range::-moz-range-progress {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
-}
-
-.range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--dsw-static-neutral-bluish-00);
-  border-radius: 50%;
-  background: var(--dsw-alias-brand-primary);
-  box-shadow: var(--dsw-shadow-lv1);
-}
-
-/* Dark mode: a soft light overlay instead of pure white — clearly visible
-   against the dark surface, less harsh. Thumb keeps a bright ring. */
-body[data-ds-dark-theme] .range::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    to right,
-    var(--dsw-alias-brand-primary) var(--fill, 0%),
-    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 24%, transparent) var(--fill, 0%)
-  );
-  box-shadow: none;
-}
-
-body[data-ds-dark-theme] .range::-moz-range-track {
-  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 24%, transparent);
-}
-
-body[data-ds-dark-theme] .range::-webkit-slider-thumb,
-body[data-ds-dark-theme] .range::-moz-range-thumb {
-  border-color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 90%, transparent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent), var(--dsw-shadow-lv1);
-}
-
-.rangeValue {
-  flex: none;
-  width: 44px;
-  text-align: right;
-  font-size: 12px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.dirty {
+.valueText {
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-state-warn-primary);
-}
-
-.save {
-  height: 30px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 6px;
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
-  font-size: 13px;
-  line-height: 30px;
-  white-space: nowrap;
-  flex: none;
-  cursor: pointer;
-}
-
-.save:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover);
-}
-
-.save:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.reset {
-  height: 28px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  line-height: 28px;
-  white-space: nowrap;
-  flex: none;
-  cursor: pointer;
-}
-
-.reset:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.reset:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.cardTitle {
-  margin: 0 0 2px;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-}
-
-.presetSearch {
-  max-width: 320px;
-  margin: 4px 0 2px;
-}
-
-.presetGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  /* One row height for every row, so cards without a description line up too. */
-  grid-auto-rows: 1fr;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.presetItem {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-
-.presetItem .presetCard {
-  flex: 1 1 auto;
-}
-
-.presetCard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  padding: 0 0 8px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-radius, 10px);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);
-  cursor: pointer;
-  overflow: hidden;
-  text-align: left;
-  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.presetCard:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--dsw-alias-border-l3, var(--dsw-alias-border-l2));
-  box-shadow: var(--dsw-shadow-lv2);
-}
-
-/* The preset the staged theme matches is framed with the accent color, so the
-   active theme is visible at a glance. */
-.presetCardActive,
-.presetCardActive:hover:not(:disabled) {
-  transform: none;
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 1px var(--dsw-alias-brand-primary), 0 6px 18px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-}
-
-/* The thumbnail answers hover and selection too, not only the card frame. */
-.presetCard:hover:not(:disabled) .presetPreview {
-  filter: saturate(1.05) brightness(1.02);
-}
-
-.presetCardActive .presetPreview {
-  filter: saturate(1.06) contrast(1.02);
-}
-
-.presetBadge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-foreground);
-  font-size: 10px;
-  line-height: 16px;
-  font-weight: 600;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.presetCard:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-/* ── Preset thumbnail ─────────────────────────────────────────────────────
-   A miniature of the real window, painted with the interface's own stack
-   (see preset-preview.ts). The strip is canvas → body surface → gradient →
-   dark scrim → frame fill, and the inset window stacks the columns' two
-   translucent fills over it, so lightness and hue read here exactly as they
-   do after the click. The frame covers the whole strip — its margin is the
-   title bar — because the shell never shows the wallpaper bare: a strip
-   without that layer is brighter than anything the interface paints.
-   Geometry (radius, shadow) is scaled down; ink and alpha are not. No
-   backdrop-filter in the gallery: it can hold a dozen cards, and only the
-   mini UI samples a backdrop. */
-.presetPreview {
-  --pv-side-w: 22%;
-  position: relative;
-  display: block;
-  height: 64px;
-  flex: none;
-  overflow: hidden;
-  background-color: var(--dsu-pv-canvas);
-  /* Top-down, one layer per layer the shell paints over the canvas; the grain
-     belongs to the wallpaper, so it sits under the scrim and the frame. */
-  background-image:
-    linear-gradient(var(--pv-side-fill) 0 0),
-    linear-gradient(var(--pv-scrim) 0 0),
-    var(--dsu-pv-noise),
-    var(--pv-wash),
-    var(--pv-tone),
-    var(--pv-wallpaper),
-    linear-gradient(var(--pv-main-fill) 0 0);
-  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, center, 0 0;
-  background-size: auto, auto, 96px 96px, auto, auto, cover, auto;
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
-  background-blend-mode: normal, normal, overlay, normal, normal, normal, normal;
-  /* The vignette the applier insets on #root, shrunk to the thumbnail. */
-  box-shadow: inset 0 0 10px color-mix(in srgb, var(--dsw-static-neutral-bluish-950) calc(var(--pv-vignette, 0) * 10%), transparent);
-  transition: filter 120ms ease;
-}
-
-.presetWindow {
-  position: absolute;
-  inset: 9px 11px;
-  display: flex;
-  overflow: hidden;
-  border-radius: calc(var(--pv-radius, 10px) * 0.8);
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l3, var(--dsw-alias-border-l2)) 60%, transparent);
-  box-shadow: var(--pv-shadow), inset 0 1px 0 color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 30%, transparent);
-  /* The columns' own translucent fills over the frame, top-down: the sidebar's
-     scroll root and column, the center column and its content root — one layer
-     per layer the shell paints on top of the frame. */
-  background-image:
-    linear-gradient(to right, var(--pv-side-fill) 0 var(--pv-side-w), transparent 0),
-    linear-gradient(to right, var(--pv-side-fill) 0 var(--pv-side-w), transparent 0),
-    linear-gradient(to right, transparent 0 var(--pv-side-w), var(--pv-main-fill) 0),
-    linear-gradient(to right, transparent 0 var(--pv-side-w), var(--pv-main-fill) 0);
-}
-
-.presetSide {
-  flex: none;
-  width: var(--pv-side-w);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 7px 5px;
-}
-
-.presetNavLine,
-.presetText {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 45%, transparent);
-}
-
-/* The sidebar's active row (a neutral pill in the shell). */
-.presetNavActive {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 32%, transparent);
-}
-
-.presetMain {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 9px 6px;
-}
-
-.presetTextShort {
-  width: 64%;
-}
-
-.presetComposer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: 12px;
-  margin-top: auto;
-  padding: 0 3px;
-  box-sizing: border-box;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 70%, transparent);
-  background: var(--pv-input-fill);
-}
-
-/* The composer's send button — the interface's most prominent accent swatch. */
-.presetSend {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pv-brand);
-}
-
-/* Accent scrollbar thumb (transparent unless the theme tints the scrollbar). */
-.presetThumb {
-  position: absolute;
-  top: 18%;
-  right: 2px;
-  width: 2px;
-  height: 36%;
-  border-radius: 1px;
-  background: var(--pv-accent);
-  opacity: var(--pv-scrollbar, 0);
-}
-
-.presetHeading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 1px 10px 0;
-}
-
-.presetName {
-  min-width: 0;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Glass-level tag: lets the gallery be read by material, not only by hue. */
-.presetGlass {
-  flex: none;
-  padding: 0 6px;
-  border-radius: var(--dsu-pill-radius, 999px);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--pv-brand);
-  background: color-mix(in srgb, var(--pv-brand) 12%, transparent);
-}
-
-/* Descriptions clamp to two lines and reserve both, so every card in a row
-   is exactly as tall as its neighbours. */
-.presetDesc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  min-height: 32px;
-  padding: 0 10px;
-  font-size: 11px;
-  line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
-.presetSaveRow {
+.accentRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.presetNameInput {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-control-radius, 6px);
-  background: var(--dsw-specific-input-major);
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  line-height: 28px;
-}
-
-.presetSave {
-  flex: none;
-  height: 28px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
-  font-size: 12px;
-  line-height: 28px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.presetSave:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover);
-}
-
-.presetSave:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.presetRemove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 85%, transparent);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 20px;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.presetItem:hover .presetRemove,
-.presetItem:focus-within .presetRemove {
-  opacity: 1;
-}
-
-.presetRemove:disabled {
-  cursor: default;
-  opacity: 0;
-}
-
-.presetRemove:hover {
-  color: var(--dsw-alias-label-primary);
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .swatches {
@@ -763,6 +117,7 @@ body[data-ds-dark-theme] .range::-moz-range-thumb {
 }
 
 .swatch {
+  box-sizing: border-box;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -773,8 +128,15 @@ body[data-ds-dark-theme] .range::-moz-range-thumb {
 }
 
 .swatch:hover:not(:disabled) {
-  transform: scale(1.15);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, transparent);
+  transform: scale(1.12);
+}
+
+.swatchActive,
+.swatchActive:hover:not(:disabled) {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--dsw-alias-bg-base),
+    0 0 0 4px var(--dsw-alias-brand-primary);
 }
 
 .swatch:disabled {
@@ -782,60 +144,75 @@ body[data-ds-dark-theme] .range::-moz-range-thumb {
   opacity: 0.6;
 }
 
-.previewing {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-state-success-primary);
-}
-
-.preview {
-  box-sizing: border-box;
-  height: 30px;
-  padding: 0 14px;
+.colorPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--dsu-control-h, 32px);
+  padding: 0 10px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-control-radius, 6px);
-  background: none;
+  border-radius: var(--dsu-pill-radius, 999px);
   color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  line-height: 28px;
-  white-space: nowrap;
-  flex: none;
+  font-size: 12px;
+  line-height: 20px;
   cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
 }
 
-.preview:hover:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-hover);
+.colorPick:hover {
+  border-color: var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-primary);
 }
 
-.preview:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.cancel {
-  height: 30px;
-  padding: 0 14px;
-  border: 1px solid var(--dsw-alias-state-warn-primary);
-  border-radius: 6px;
+.colorInput {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 50%;
   background: none;
-  color: var(--dsw-alias-state-warn-primary);
-  font-size: 13px;
-  line-height: 28px;
-  white-space: nowrap;
-  flex: none;
   cursor: pointer;
+  overflow: hidden;
 }
 
-.cancel:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
+.colorInput::-webkit-color-swatch-wrapper {
+  padding: 0;
 }
 
-.cancel:disabled {
-  cursor: default;
-  opacity: 0.5;
+.colorInput::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
 }
 
-/* Write-failure alert. */
+.colorPickLabel {
+  white-space: nowrap;
+}
+
+.hint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.segmented {
+  align-self: flex-start;
+}
+
+/* Shared glass-select trigger fills the row width. */
+.selectWide {
+  width: 100%;
+  max-width: none;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
 .writeError {
   margin: 0;
   padding: 8px 10px;
@@ -847,46 +224,12 @@ body[data-ds-dark-theme] .range::-moz-range-thumb {
   color: var(--dsw-alias-state-warn-primary);
 }
 
-/* Loading skeleton (first scope snapshot). */
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 0;
-}
-
-.skeletonRow {
-  height: 32px;
-  border-radius: var(--dsu-radius, 8px);
-  background: linear-gradient(90deg,
-    var(--dsw-alias-bg-module-platform) 25%,
-    color-mix(in srgb, var(--dsw-alias-bg-module-platform) 60%, var(--dsw-alias-bg-base)) 50%,
-    var(--dsw-alias-bg-module-platform) 75%);
-  background-size: 200% 100%;
-  animation: dsuSkeleton 1.4s ease-in-out infinite;
-}
-
-@keyframes dsuSkeleton {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeletonRow { animation: none; }
-}
-
-/* Narrow settings panes: the label column collapses above the control. */
 @media (max-width: 560px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
+  .card {
+    padding: 14px 14px;
   }
 
-  .hint {
-    grid-column: 1;
-    margin-top: 0;
-  }
-
-  .presetGrid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  .accentRow {
+    align-items: flex-start;
   }
 }

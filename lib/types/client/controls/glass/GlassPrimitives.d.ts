@@ -95,8 +95,10 @@ export interface GlassSelectOption {
     icon?: ReactNode;
     disabled?: boolean;
 }
+/** The kit's two tempos: `quick` shortens open/close/stagger without changing shape. */
+export type GlassTempo = 'default' | 'quick';
 export interface GlassSelectProps {
-    /** Accessible name for the trigger and the popup list. */
+    /** Field label: accessible name for the trigger and the popup list; rendered visibly when `showLabel`. */
     label: string;
     /** Current value (single-select). */
     value?: string;
@@ -112,6 +114,14 @@ export interface GlassSelectProps {
     /** Shown when nothing is selected. */
     placeholder?: string;
     disabled?: boolean;
+    /** Form field name: renders a hidden native `<select>` carrying the value for form submission. */
+    name?: string;
+    /** Form required flag (mirrors `required` onto the hidden select and `aria-required` onto the trigger). */
+    required?: boolean;
+    /** Glass motion tempo (default = the kit's timings; quick = shortened). */
+    tempo?: GlassTempo;
+    /** Render `label` as a visible caption above the trigger (standalone field use). */
+    showLabel?: boolean;
     /** Id for the trigger (keeps a `<label for>` working). */
     id?: string;
     /** Which edge the popup aligns to. */
@@ -127,7 +137,7 @@ export interface GlassSelectProps {
  * space), closes on outside press / scroll / resize / Escape, and supports
  * arrow keys, Home/End, Enter and multi-select checkboxes.
  */
-export declare function GlassSelect({ label, value, values, multiple, options, onChange, onToggle, placeholder, disabled, id, align, size, className, }: GlassSelectProps): import("react").JSX.Element;
+export declare function GlassSelect({ label, value, values, multiple, options, onChange, onToggle, placeholder, disabled, name, required, tempo, showLabel, id, align, size, className, }: GlassSelectProps): import("react").JSX.Element;
 export interface GlassCardProps {
     children: ReactNode;
     className?: string;

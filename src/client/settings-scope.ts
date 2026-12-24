@@ -14,7 +14,7 @@
 import { DEFAULTS, normalizeConfig, type CustomThemeConfig } from './config.ts'
 import { LG_FIELDS } from './liquid-glass/fields.ts'
 import { resolvePreset } from './presets.ts'
-import { DEFAULT_SWITCH_STYLE, UI_CUSTOM_SETTINGS_NS, type UiCustomSection } from '../shared.ts'
+import { UI_CUSTOM_SETTINGS_NS, type UiCustomSection } from '../shared.ts'
 
 /** One settings mutation op (Host settings service protocol). */
 export interface SettingsOp {
@@ -60,23 +60,29 @@ export interface PluginSettingsScope {
 const isSame = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right)
 
 /**
- * Non-theme settings that still need a "default = remove the explicit layer"
- * comparison. Theme knobs read DEFAULTS; these live beside it so a fresh
- * default value never becomes an explicit override.
+ * Retired keys from earlier versions (wallpaper / glass levels / per-surface
+ * opacity / material presets / switch style / thinking orb). They stay
+ * readable in old settings documents but never enter the explicit layer.
  */
-const SETTINGS_DEFAULTS: Readonly<Record<string, unknown>> = {
-  switchStyle: DEFAULT_SWITCH_STYLE,
-}
+const LEGACY_FIELDS: ReadonlySet<string> = new Set([
+  'wallpaper', 'glass', 'autoAccent', 'surfaceOpacity', 'sidebarOpacity', 'chatSurfaceOpacity',
+  'inputOpacity', 'codeBlockOpacity', 'darkSurfaceOpacity', 'gradient', 'darkScrim', 'scrollbarAccent',
+  'vignette', 'cornerRadius', 'surfaceShadow', 'focusGlow', 'wallpaperTone', 'darkAccent', 'myPresets',
+  'switchStyle', 'thinkingOrbEnabled',
+  'liquidGlassFill', 'liquidGlassSaturate', 'liquidGlassBrightness', 'liquidGlassRefractionHeight',
+  'liquidGlassDispersion', 'liquidGlassRim', 'liquidGlassSheen', 'liquidGlassSheenSpeed',
+  'liquidGlassDepth', 'liquidGlassSurfaceCode',
+])
 
 const defaultOf = (field: string): unknown =>
-  field in SETTINGS_DEFAULTS ? SETTINGS_DEFAULTS[field] : (DEFAULTS as unknown as Record<string, unknown>)[field]
+  (DEFAULTS as unknown as Record<string, unknown>)[field]
 
 /** Slice a raw settings object down to the fields that differ from defaults. */
 const explicitFrom = (source: unknown): Record<string, unknown> => {
   const out: Record<string, unknown> = {}
   if (source === undefined || source === null || typeof source !== 'object') return out
   for (const [key, next] of Object.entries(source)) {
-    if (key === 'preset') continue
+    if (key === 'preset' || LEGACY_FIELDS.has(key)) continue
     if (next === undefined) continue
     if (isSame(defaultOf(key), next)) continue
     out[key] = next

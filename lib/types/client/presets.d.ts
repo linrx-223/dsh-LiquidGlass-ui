@@ -1,35 +1,24 @@
 /**
- * Theme preset registry: named, reusable partial configs.
+ * Theme preset registry: named accent colors.
  *
- * This is the plugin's main extension surface — adding a new "art choice" is
- * one entry here: pick an id/name/description and a partial config. Users
- * select it from the appearance page (one-click preview) or with
- * `preset: '<id>'` in their profile row; any explicit config field still
- * overrides the preset (DEFAULTS ← preset ← explicit config).
- *
- * Each preset is a complete art direction: a pure color-gradient wash (the
- * theme base when no wallpaper is set), accent, gradient/scrim, the glass +
- * opacity recipe, and the refinement knobs (cornerRadius / surfaceShadow /
- * focusGlow / wallpaperTone / darkAccent). Presets do not ship wallpapers —
- * the gradient *is* the theme; a user's own `wallpaper` config still wins
- * and layers under it.
- *
- * The six schemes use muted, low-saturation "高级" tones and are named after
- * their dominant color with a minimal two-character name.
+ * Presets are the plugin's light extension surface: adding a color is one
+ * entry here. The appearance page shows their accents as one-click swatches,
+ * and `preset: '<id>'` in the profile row still resolves through
+ * `resolvePreset`; any explicit `accent` still overrides the preset.
  */
 import type { CustomThemeConfig } from './config.ts';
 /** One preset id (drives the locale key shape). */
 export type ThemePresetId = 'ink-teal' | 'ink-blue' | 'dusty-rose' | 'apricot-gold' | 'mist-gray' | 'ink-violet';
-/** Locale key for a preset's name / description (see appearance-locales). */
-export type PresetCopyKey = `preset.${ThemePresetId}.${'name' | 'desc'}`;
+/** Locale key for a preset's name (see appearance-locales). */
+export type PresetCopyKey = `preset.${ThemePresetId}.name`;
 /** One named preset. */
 export interface ThemePreset {
     /** Stable id used in config (`preset: '<id>'`). */
     id: ThemePresetId;
     /** Locale key of the short display name. */
     nameKey: PresetCopyKey;
-    /** Locale key of the one-line description (README + settings gallery). */
-    descriptionKey: PresetCopyKey;
+    /** Accent hex shown in the swatch row. */
+    accent: string;
     /** Partial config overlaid on DEFAULTS. */
     config: Partial<CustomThemeConfig>;
 }

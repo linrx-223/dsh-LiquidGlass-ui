@@ -837,75 +837,6 @@
   color: color-mix(in srgb, var(--dsu-accent, #3291ff) 70%, white);
 }
 
-/* ── Accordion ──────────────────────────────────────────────────────────── */
-
-.accordion {
-  overflow: hidden;
-}
-
-.accordionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: var(--dsu-font-md, 13px);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.accordionHead:focus-visible {
-  outline: 2px solid var(--dsu-accent, var(--dsw-alias-brand-primary));
-  outline-offset: -2px;
-}
-
-.accordionChevron {
-  flex: none;
-  color: var(--dsw-alias-label-tertiary);
-  /* 参考站 accordion-motion.MORPH：450ms 的 [0.645,0.045,0.355,1]。 */
-  transition: transform 0.45s cubic-bezier(0.645, 0.045, 0.355, 1);
-}
-
-.accordionOpen .accordionChevron {
-  transform: rotate(180deg);
-}
-
-.accordionBody {
-  display: grid;
-  grid-template-rows: 0fr;
-  /* 参考站手风琴高度走 stiffness 300 / damping 20 的弹簧；CSS 用同一 MORPH 节奏近似。 */
-  transition: grid-template-rows 0.45s cubic-bezier(0.645, 0.045, 0.355, 1);
-}
-
-.accordionOpen .accordionBody {
-  grid-template-rows: 1fr;
-}
-
-.accordionInner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.accordionContent {
-  padding: 0 14px 14px;
-  /* 展开后内容晚 150ms 用 400ms 淡入上浮；收起 150ms 先走。 */
-  opacity: 0;
-  translate: 0 8px;
-  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
-}
-
-.accordionOpen .accordionContent {
-  opacity: 1;
-  translate: 0;
-  transition: opacity 0.4s ease-out 0.15s, translate 0.4s ease-out 0.15s;
-}
-
 /* ── Toast ──────────────────────────────────────────────────────────────── */
 
 .toaster {
@@ -944,9 +875,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .glassButton,
-  .accordionBody,
-  .accordionChevron,
-  .accordionContent,
   .switchFallbackKnob,
   .glassFieldClear {
     transition: none;

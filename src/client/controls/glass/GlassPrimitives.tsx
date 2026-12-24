@@ -1,7 +1,6 @@
 /**
  * CSS-side members of the reference glass kit (LiquidGlass-Vue, MIT): the
- * tinted-glass button, segmented control, input, card, badge, accordion and
- * toast. The canvas controls (switch / checkbox / slider) live in their own
+ * tinted-glass button, segmented control, input, card, badge and toast. The canvas controls (switch / checkbox / slider) live in their own
  * files; these share the site's tint, rim and spring motion without a lens.
  */
 import {
@@ -817,51 +816,6 @@ export function GlassBadge({ children, accent = false, className }: GlassBadgePr
     <span className={[css.glassBadge, accent ? css.badgeAccent : '', className].filter(Boolean).join(' ')}>
       {children}
     </span>
-  )
-}
-
-/* ── Accordion ──────────────────────────────────────────────────────────── */
-
-export interface GlassAccordionProps {
-  title: ReactNode
-  children: ReactNode
-  defaultOpen?: boolean
-  /** Optional trailing pill (e.g. a status). */
-  badge?: ReactNode
-  className?: string
-}
-
-/**
- * Render a collapsible glass card.
- * @param props - title, body, initial state and optional badge.
- * @returns the accordion.
- */
-export function GlassAccordion({ title, children, defaultOpen = true, badge, className }: GlassAccordionProps) {
-  const [open, setOpen] = useState(defaultOpen)
-  const id = useId()
-  return (
-    <div className={[css.glassCard, css.accordion, open ? css.accordionOpen : '', className].filter(Boolean).join(' ')}>
-      <button
-        type="button"
-        className={css.accordionHead}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => { setOpen(current => !current) }}
-      >
-        <span>{title}</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          {badge}
-          <svg className={css.accordionChevron} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 6.5 8 10.5 12 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      </button>
-      <div className={css.accordionBody} id={id} aria-hidden={!open}>
-        <div className={css.accordionInner}>
-          <div className={css.accordionContent}>{children}</div>
-        </div>
-      </div>
-    </div>
   )
 }
 

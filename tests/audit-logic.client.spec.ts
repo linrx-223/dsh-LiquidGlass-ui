@@ -10,7 +10,6 @@ import {
   aggregateUsage, decodeUsageRow, formatTokens, rangeStartMs, usageByBucket, usageTokens,
 } from '../src/client/usage.ts'
 import { createSettingsScope } from '../src/client/settings-scope.ts'
-import { AppearanceSettingsController } from '../src/client/appearance/controller.ts'
 import { ShortcutsSettingsController } from '../src/client/settings/contract.ts'
 import { MarketplaceController } from '../src/client/marketplace/controller.ts'
 import { BUNDLED_MARKETPLACE } from '../src/client/marketplace/manifest.ts'
@@ -19,7 +18,6 @@ import { PRESETS } from '../src/client/presets.ts'
 import { FONT_PRESETS } from '../src/client/font-presets.ts'
 import { zh as appearanceZh, en as appearanceEn } from '../src/client/appearance/appearance-locales.ts'
 import { zh as pinZh, en as pinEn } from '../src/client/pin/pin-locales.ts'
-import type { ThemeSection } from '../src/shared.ts'
 
 const NOW = 1_800_000_000_000
 const defaults = normalizeConfig(undefined, undefined)
@@ -110,32 +108,6 @@ describe('H3 — rejected settings writes are reported and rolled back', () => {
     expect(scope.getSnapshot().value.accent).toBe('#ff0000')
   })
 
-  it('appearance save surfaces an alert state and rolls the draft back', async () => {
-    const snapshot = {
-      status: 'ready' as const,
-      value: { accent: '#4176e6' } as ThemeSection,
-      base: undefined,
-      user: undefined,
-      revision: 1,
-      writable: true,
-      mode: 'host',
-    }
-    const scope = {
-      getSnapshot: () => snapshot,
-      subscribe: () => () => {},
-      set: async () => false,
-      unset: async () => false,
-    }
-    const controller = new AppearanceSettingsController(scope as never, defaults, () => {})
-    controller.setField('accent', '#ff0000')
-    expect(controller.store.getSnapshot().draft.accent).toBe('#ff0000')
-    await controller.save()
-    const state = controller.store.getSnapshot()
-    expect(state.error).toBe('write')
-    expect(state.draft.accent).toBe('#4176e6')
-    expect(state.dirty).toBe(false)
-  })
-
   it('shortcut save surfaces an alert state and restores the persisted draft', async () => {
     const snapshot = { status: 'ready' as const, value: {}, base: undefined, user: undefined, revision: 1, writable: true, mode: 'host' }
     const scope = {
@@ -187,13 +159,11 @@ describe('H2 — clipboard failures are real failures, not a fake "copied"', () 
   })
 })
 
-describe('H10 — preset names/descriptions live in the locale dictionaries', () => {
-  it('every shipped theme preset has zh + en copy keys', () => {
+describe('H10 — preset names live in the locale dictionaries', () => {
+  it('every shipped accent preset has zh + en name keys', () => {
     for (const preset of PRESETS) {
       expect(appearanceZh[preset.nameKey], preset.nameKey).toBeTruthy()
-      expect(appearanceZh[preset.descriptionKey], preset.descriptionKey).toBeTruthy()
       expect(appearanceEn[preset.nameKey], preset.nameKey).toBeTruthy()
-      expect(appearanceEn[preset.descriptionKey], preset.descriptionKey).toBeTruthy()
     }
   })
 

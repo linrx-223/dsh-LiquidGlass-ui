@@ -6,8 +6,8 @@
  *   DEFAULTS ← preset (preset: '<id>') ← profile config, then
  *   normalizeConfig() clamps every field and applyConfig() writes the
  *   `--dsu-*` variables the stylesheet consumes. The whole override set is
- *   gated behind `html[data-dsu-active]`; with no wallpaper configured the
- *   theme side is a no-op and the profile stays stock.
+ *   gated behind `html[data-dsu-active]`; a neutral profile leaves the
+ *   document stock.
  *
  * Shortcuts (shortcuts.ts / actions.ts): user-configured keybindings for
  * new-conversation, next-model, and thinking-effort cycling, dispatched over
@@ -39,7 +39,7 @@ import { installComposerClear } from './composer-clear.ts'
 import { installSendAction } from './send-action.ts'
 import { installGlassCheckbox } from './glass-checkbox/install.ts'
 import { installGlassSelect } from './glass-select/install.ts'
-import { hasExplicitBlur, normalizeConfig, resolveFeatures, type CustomThemeConfig, type ShortcutConfig } from './config.ts'
+import { normalizeConfig, resolveFeatures, type CustomThemeConfig, type ShortcutConfig } from './config.ts'
 import { resolvePreset } from './presets.ts'
 import {
   buildShortcutMap, comboEnabled, isEditableTarget, matchesKeyCombo, parseKeyCombo,
@@ -47,7 +47,7 @@ import {
 } from './shortcuts.ts'
 import {
   DEFAULT_MOTION_STYLE, DEFAULT_NEW_CHAT_MOTION_STYLE, DEFAULT_SIDEBAR_MOTION_STYLE,
-  MOTION_PRESETS, isMotionPresetId, isMotionStyle, isNewChatMotionStyle, isSidebarMotionStyle, isSwitchStyle,
+  isMotionStyle, isNewChatMotionStyle, isSidebarMotionStyle,
   type ModelShortcut, type PluginFeature, type ThemeSection, type UiCustomSection,
 } from '../shared.ts'
 import { usageOverlay } from './usage-overlay.ts'
@@ -56,10 +56,8 @@ import { USAGE_NS, en as usageEn, zh as usageZh } from './usage/usage-locales.ts
 import { APPEARANCE_NS, en as appearanceEn, zh as appearanceZh } from './appearance/appearance-locales.ts'
 import { ShortcutsSettingsController, type ShortcutsSettingsInjected } from './settings/contract.ts'
 import { ShortcutsSection } from './settings/ShortcutsSection.tsx'
-import { AppearanceSettingsController, type AppearanceInjected } from './appearance/controller.ts'
+import type { AppearanceInjected } from './appearance/contract.ts'
 import { AppearanceSection } from './appearance/AppearanceSection.tsx'
-import { PreviewBar, type PreviewBarInjected } from './appearance/PreviewBar.tsx'
-import { previewBar } from './preview-bar.ts'
 import { UsageSection } from './usage/UsageSection.tsx'
 import { UsageOverlay } from './usage/UsageOverlay.tsx'
 import type { UsageInjected, UsageOverlayInjected } from './usage/contract.ts'
@@ -67,7 +65,7 @@ import { MARKETPLACE_NS, en as marketEn, zh as marketZh } from './marketplace/ma
 import { DEFAULT_MARKETPLACE_URL, deriveMarketplaceSources } from './marketplace/manifest.ts'
 import { MarketplaceController, type MarketplaceInjected } from './marketplace/controller.ts'
 import { MarketplaceTab } from './marketplace/MarketplaceTab.tsx'
-import { configFromThemeSection, type ThemeOverlay } from './theme-section.ts'
+import { configFromThemeSection } from './theme-section.ts'
 import { HISTORY_NS, zh as historyZh, en as historyEn } from './history/history-locales.ts'
 import { HistoryStrip, type HistoryStripInjected } from './history/HistoryStrip.tsx'
 import { HistoryPositionRow, type HistoryPositionRowInjected } from './history/HistoryPositionRow.tsx'
@@ -78,14 +76,10 @@ import type { PinTurnInjected } from './pin/contract.ts'
 import { MARKDOWN_NS, zh as markdownZh, en as markdownEn } from './markdown/markdown-locales.ts'
 import { MarkdownRenderRow, type MarkdownRenderRowInjected } from './markdown/MarkdownRenderRow.tsx'
 import { UserMarkdownNodeView, type MarkdownRenderInjected } from './markdown/UserMarkdownNodeView.tsx'
-import { MOTION_NS, zh as motionZh, en as motionEn } from './motion/motion-locales.ts'
-import { MotionSection, type MotionSectionInjected } from './motion/MotionSection.tsx'
 import { installConversationEntrance } from './motion/motion.ts'
-import { installThinkingOrb } from './thinking-orb/install.ts'
-import { bindSwitchStyle } from './controls/switch-style.ts'
 import { createSettingsScope, type SettingsRemote } from './settings-scope.ts'
-import { LG_FIELDS, LG_PRESETS, type LiquidGlassConfig } from './liquid-glass/fields.ts'
-import { flashLiquidPresetTransition, previewLiquidGlass } from './liquid-glass/liquid-glass.ts'
+import type { LiquidGlassConfig } from './liquid-glass/fields.ts'
+import { previewLiquidGlass } from './liquid-glass/liquid-glass.ts'
 import './custom.module.css'
 import './global-ui.module.css'
 
@@ -168,15 +162,9 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
   // pinned rc.5 remote typings, so widen the face at this one boundary.
   const settingsRemote = (ctx.remote as unknown as { settings: SettingsRemote }).settings
   const scope = createSettingsScope(settingsRemote, config) as unknown as UiCustomScope
-  // Mirrors switchStyle into the shared controls store so switches rendered
-  // by unrelated settings sections all follow the same appearance.
-  ctx.effect(() => bindSwitchStyle(scope), 'ui-custom: switch appearance sync')
   const presetId = typeof config?.preset === 'string' ? config.preset : ''
   const presetConfig = resolvePreset(presetId)
   const normalized = normalizeConfig(config, presetConfig)
-  // A blur radius the loader layers set explicitly outranks the glass level
-  // the settings section picks (see theme-section.ts).
-  const overlay: ThemeOverlay = { pinnedBlur: hasExplicitBlur(config, presetConfig) }
   // The runtime settings scope is the only config channel that reaches the
   // browser (the loader config arrives via the host-registered namespace
   // base, never as the apply argument). Its first snapshot arrives
@@ -203,7 +191,7 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
   // Starts before the settings scope resolves so the very first conversation
   // render is captured (batches buffer until the whitelist + toggle land).
   // The isEnabled check gates on both: the whitelist (feature excluded =
-  // inert) and the 动效 settings-section toggle.
+  // inert) and the 动效 card's master switch.
   const motionEngine = installConversationEntrance({
     getState: () => {
       const snapshot = scope.getSnapshot()
@@ -215,11 +203,13 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
       const motionOn = resolveFeatures(snapshot.value ?? {}).has('motion')
       if (snapshot.status === 'ready' && snapshot.value !== undefined) {
         const value = snapshot.value
+        // motionEnabled is the master switch for every interface motion.
+        const master = motionOn && (value.motionEnabled ?? true)
         return {
-          transcript: motionOn && (value.motionEnabled ?? true),
-          sidebar: motionOn && (value.sidebarMotionEnabled ?? true),
-          selection: motionOn && (value.selectionMotionEnabled ?? true),
-          newChat: motionOn && (value.newChatMotionEnabled ?? true),
+          transcript: master,
+          sidebar: master && (value.sidebarMotionEnabled ?? true),
+          selection: master && (value.selectionMotionEnabled ?? true),
+          newChat: master && (value.newChatMotionEnabled ?? true),
           style: isMotionStyle(value.motionStyle) ? value.motionStyle : DEFAULT_MOTION_STYLE,
           sidebarStyle: isSidebarMotionStyle(value.sidebarMotionStyle)
             ? value.sidebarMotionStyle
@@ -264,7 +254,9 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
   const syncSettingsMotion = (): void => {
     const snapshot = scope.getSnapshot()
     const on = snapshot.status === 'ready' && snapshot.value !== undefined
-      ? resolveFeatures(snapshot.value).has('motion') && (snapshot.value.settingsMotionEnabled ?? true)
+      ? resolveFeatures(snapshot.value).has('motion')
+        && (snapshot.value.motionEnabled ?? true)
+        && (snapshot.value.settingsMotionEnabled ?? true)
       : true
     document.documentElement.dataset.dsuSettingsMotion = on ? 'on' : 'off'
   }
@@ -334,42 +326,15 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
     )
   }
 
-  // ── 外观：theme pipeline + appearance section + preview hint ─────────────
+  // ── 外观：theme pipeline + appearance section ─────────────────────────────
   if (enabled('appearance')) {
     const appearanceT = ctx.locale.bind(APPEARANCE_NS)
     const applyTheme = (): void => {
-      const snapshot = scope.getSnapshot()
-      // darkSurfaceOpacity is an explicit override only when the RAW user layer
-      // carries it; otherwise the dark main surface follows the live
-      // surfaceOpacity (theme-section.ts falls back to section.surfaceOpacity).
-      const user = snapshot.user
-      const explicitDark = typeof user === 'object' && user !== null && 'darkSurfaceOpacity' in user
-      let effective: ThemeSection | undefined
-      if (snapshot.value === undefined) {
-        effective = undefined
-      } else if (explicitDark) {
-        effective = snapshot.value
-      } else {
-        const { darkSurfaceOpacity: _inherited, ...rest } = snapshot.value
-        effective = { ...rest, darkSurfaceOpacity: undefined }
-      }
-      applyConfig(configFromThemeSection(normalized, effective, overlay))
+      applyConfig(configFromThemeSection(normalized, scope.getSnapshot().value))
     }
     applyTheme()
     ctx.effect(() => scope.subscribe(applyTheme), 'ui-custom: theme settings sync')
 
-    // The 外观 section hosts the theme-preference row (ui-theme, merged via
-    // the settings.appearance.item child slot) plus the art-customization
-    // form. Edits render the draft to the document live WITHOUT touching the
-    // scope, so the user decides (save / cancel) after seeing the effect.
-    const appearance = new AppearanceSettingsController(
-      scope,
-      normalized,
-      (config) => applyConfig(config),
-      overlay,
-    )
-    const { dispose: disposeAppearance, actions: appearanceActions } = appearance.mount()
-    ctx.effect(() => () => disposeAppearance(), 'ui-custom: appearance settings scope')
     // GlassInput's clear droplet beside the send key (visible while the draft has text).
     ctx.effect(() => installComposerClear(), 'ui-custom: composer clear droplet')
     // GlassActionButton states (pending / success / error-retry) projected onto the send key.
@@ -378,75 +343,32 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
     ctx.effect(() => installGlassCheckbox(), 'ui-custom: glass checkbox skin')
     // GlassSelect skin over native DSH <select> controls (glass trigger + glass listbox).
     ctx.effect(() => installGlassSelect(), 'ui-custom: glass select skin')
+
+    // Local preview for debounced controls: apply the draft over the current
+    // section without touching the scope; the debounced write lands later.
+    const previewField = (field: string, value: unknown): void => {
+      const current = scope.getSnapshot().value
+      const draft = { ...(current ?? {}), [field]: value } as ThemeSection
+      applyConfig(configFromThemeSection(normalized, draft))
+    }
+
     ctx.slots.inject('settings.section', () => ctx.slots.register({
       name: 'settings.section',
       id: 'appearance',
       order: 10,
       label: () => appearanceT('nav'),
       locale: APPEARANCE_NS,
-      children: { 'settings.appearance.item': { kind: 'list', scope: 'root' } },
       inject: (): AppearanceInjected => ({
-        hooks: { appearance: appearance.store },
-        ...appearanceActions,
-        // The 液态玻璃 block lives on this page (moved out of 动效); its knobs
-        // persist straight to the scope — the controller keeps a draft preview
-        // on screen across those writes.
+        hooks: { settings: scope },
+        setField: (field, value) => scope.set(field, value),
+        setFields: (entries) => scope.setMany(entries),
+        unsetFields: (fields) => scope.unsetMany(fields),
+        previewField,
         setLiquid: (field, value) => scope.set(field, value),
         previewLiquid: (field, value) => { previewLiquidGlass(field as keyof LiquidGlassConfig, value) },
-        resetLiquid: () => scope.unsetMany(LG_FIELDS),
-        applyLiquidPreset: (presetId) => {
-          const preset = LG_PRESETS.find(entry => entry.id === presetId)
-          if (preset === undefined) return
-          // Only a preset bundle fades; slider drags preview without transitions.
-          flashLiquidPresetTransition()
-          // One mutate for the whole bundle (parallel writes share a stale
-          // revision and all but the first would be rejected).
-          return scope.setMany(Object.entries(preset.values))
-        },
+        motionAvailable: enabled('motion'),
       }),
     }, AppearanceSection))
-
-    // Preview hint: clean "F2 to exit" pill while the draft is previewed.
-    // F2 exits preview mode and reopens the settings page (the settings shell
-    // keeps its open state component-local, so the only programmatic opener
-    // is the sidebar trigger — located by its dialog aria + localized label —
-    // then the appearance nav row, so the user lands back on the tweaks).
-    const reopenSettings = (): void => {
-      // Official UI entry: open the account menu in the sidebar footer, then
-      // activate its settings item (the first row; matched by localized label
-      // with a first-item fallback). The shell owns its dialog state, so this
-      // real click path is more reliable than a synthetic accelerator.
-      const account = [...document.querySelectorAll<HTMLElement>('button')].find((el) => {
-        const label = el.getAttribute('aria-label') ?? ''
-        return label.includes('账号') || label.toLowerCase().includes('account')
-      })
-      account?.click()
-      window.setTimeout(() => {
-        const items = [...document.querySelectorAll<HTMLElement>('[role=menu] [role=menuitem]')]
-        const settingsItem = items.find((el) => /^(设置|Settings|設定)/.test((el.textContent ?? '').trim()))
-          ?? items[0]
-        settingsItem?.click()
-        window.setTimeout(() => {
-          const label = appearanceT('nav')
-          for (const row of document.querySelectorAll<HTMLElement>('button')) {
-            if ((row.textContent ?? '').trim() === label) {
-              row.click()
-              return
-            }
-          }
-        }, 120)
-      }, 120)
-    }
-    ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-      name: 'shell.overlay',
-      id: 'ui-custom-preview',
-      order: 90,
-      locale: APPEARANCE_NS,
-      inject: (): PreviewBarInjected => ({
-        hooks: { previewVisible: previewBar },
-        onExit: () => { previewBar.hide(); reopenSettings() },
-      }),
-    }, PreviewBar))
   }
 
   // ── 快捷键：loader defaults + runtime settings section ───────────────────
@@ -705,60 +627,6 @@ export function apply(ctx: ClientContext, config?: Partial<CustomThemeConfig>): 
         imageError: markdownT('imageError'),
       }),
     }, UserMarkdownNodeView))
-  }
-
-  // ── 动效：settings section + 开关（引擎在 apply 时已启动）────────────────
-  if (enabled('motion')) {
-    // Thinking orb: live particle status inside the host's running row.
-    // Reads the scope each poll so the 动效 toggle applies without re-mount.
-    ctx.effect(
-      () => installThinkingOrb({
-        getEnabled: () => scope.getSnapshot().value?.thinkingOrbEnabled ?? true,
-      }),
-      'ui-custom: thinking orb',
-    )
-    ctx.effect(
-      () => ctx.locale.register(MOTION_NS, { zh: motionZh, en: motionEn }),
-      'ui-custom: motion dictionaries',
-    )
-    const motionT = ctx.locale.bind(MOTION_NS)
-    ctx.slots.inject('settings.section', () => ctx.slots.register({
-      name: 'settings.section',
-      id: 'motion',
-      order: 30,
-      label: () => motionT('nav'),
-      locale: MOTION_NS,
-      inject: (): MotionSectionInjected => ({
-        hooks: { motion: scope },
-        setMotionEnabled: (value) => { void scope.set('motionEnabled', value) },
-        setMotionStyle: (style) => { void scope.set('motionStyle', style) },
-        setSidebarMotionEnabled: (value) => { void scope.set('sidebarMotionEnabled', value) },
-        setSidebarMotionStyle: (style) => { void scope.set('sidebarMotionStyle', style) },
-        setSelectionMotionEnabled: (value) => { void scope.set('selectionMotionEnabled', value) },
-        setNewChatMotionEnabled: (value) => { void scope.set('newChatMotionEnabled', value) },
-        setNewChatMotionStyle: (style) => { void scope.set('newChatMotionStyle', style) },
-        setSettingsMotionEnabled: (value) => { void scope.set('settingsMotionEnabled', value) },
-        setThinkingOrbEnabled: (value) => { void scope.set('thinkingOrbEnabled', value) },
-        setSwitchStyle: (style) => { if (isSwitchStyle(style)) void scope.set('switchStyle', style) },
-        applyMotionPreset: (presetId) => {
-          if (!isMotionPresetId(presetId)) return
-          const config = MOTION_PRESETS.find(preset => preset.id === presetId)?.config
-          if (config === undefined) return
-          // One mutate for the whole bundle: parallel writes share a stale
-          // revision and all but the first would be rejected by the Host.
-          void scope.setMany([
-            ['motionEnabled', config.motionEnabled],
-            ['motionStyle', config.motionStyle],
-            ['sidebarMotionEnabled', config.sidebarMotionEnabled],
-            ['sidebarMotionStyle', config.sidebarMotionStyle],
-            ['selectionMotionEnabled', config.selectionMotionEnabled],
-            ['newChatMotionEnabled', config.newChatMotionEnabled],
-            ['newChatMotionStyle', config.newChatMotionStyle],
-            ['settingsMotionEnabled', config.settingsMotionEnabled],
-          ])
-        },
-      }),
-    }, MotionSection))
   }
   }
 

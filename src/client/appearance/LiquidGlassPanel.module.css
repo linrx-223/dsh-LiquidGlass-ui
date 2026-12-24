@@ -1,243 +1,189 @@
-/* Liquid-glass settings block: a card in the appearance page's rhythm, with
-   its own row shell (the block no longer borrows the motion section's CSS). */
+/* Liquid-glass settings card: one primary 通透度 slider, a collapsed 高级调节
+   disclosure and the surface toggles. */
 
-.lgSection {
+.card {
   display: flex;
   flex-direction: column;
-  gap: var(--dsu-space-3, 12px);
+  gap: 14px;
+  padding: 16px 18px;
+  background: light-dark(
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 88%, transparent),
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-900) 78%, transparent)
+  );
 }
 
-.heading {
+.cardTitle {
   margin: 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 14px;
+  line-height: 22px;
   font-weight: 600;
+  color: var(--dsw-alias-label-primary);
 }
 
-.intro {
-  margin: 0;
-  font-size: 13px;
-  line-height: 20px;
+.cardDesc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--dsw-alias-label-secondary);
 }
 
-/* One settings row: copy left, control right (motion-section rhythm). */
-.row {
+.switchRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 0;
-}
-
-.rowDivider {
+  padding-top: 14px;
   border-top: 1px solid var(--dsw-alias-border-l2);
-}
-
-.rowDisabled {
-  opacity: 0.5;
 }
 
 .rowText {
   min-width: 0;
 }
 
-.title {
+.rowTitle {
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
 }
 
-.desc {
+.rowDesc {
   margin-top: 2px;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* Surface multi-select: keep the trigger on one line in the row. */
-.surfaceSelect {
-  flex: none;
-  max-width: 100%;
-}
-
-/* Preset pill row: three one-click material combos. */
-.presets {
-  display: inline-flex;
-  gap: 6px;
-  flex: none;
-}
-
-.preset {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--dsu-control-h, 32px);
-  padding: 0 14px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-pill-radius, 999px);
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-
-.preset:hover:not(:disabled) {
-  border-color: var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.preset:disabled {
-  cursor: default;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.selector {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: var(--dsu-control-h, 32px);
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsu-control-radius, 6px);
-  background: var(--dsw-specific-input-major);
-  font: inherit;
-  font-size: var(--dsu-font-md, 13px);
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-}
-
-.selector:hover:not(:disabled) {
-  border-color: var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-/* Grouped knobs (material / edge / light) — no more 13-row debug table. */
-.lgGroup {
-  padding: 10px 0;
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
   border-top: 1px solid var(--dsw-alias-border-l2);
 }
 
-.lgGroupTitle {
-  margin-bottom: 2px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+.dim {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
-.lgSliderRow {
+.transparency {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scaleEnds {
+  display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 9px 0;
-}
-
-.lgControl {
-  flex: none;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  /* The glass lens paints outside the measured track (up to 0.44 of its
-     pressed half-width on each side). Reserve that halo so it never covers
-     the description on the left or the readout on the right. */
-  padding-inline: 6px 14px;
-}
-
-/* Doubled with the control in the selector so the width wins over the
-   GlassSlider root's own width:100%, regardless of module stylesheet order. */
-.lgControl .lgRange {
-  flex: none;
-  width: 160px;
-  min-width: 0;
-}
-
-.lgValue {
-  flex: none;
-  min-width: 3ch;
-  text-align: right;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.lgUnit {
-  flex: none;
-  min-width: 2ch;
+  margin-top: -6px;
+  padding: 0 2px;
   font-size: 11px;
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.lgDim {
-  opacity: 0.5;
-  pointer-events: none;
+.sliderRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
 }
 
-/* 18×18 material swatch on the preset buttons: the thickness tier is visible
-   before applying it (30% / 50% / 70% of the glass edge tone). */
-.lgSwatch {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--dsu-lg-edge, var(--dsw-alias-border-l3)) 55%, transparent);
-}
-
-.lgSwatch[data-preset='clear'] {
-  background: color-mix(in srgb, var(--dsu-lg-edge, var(--dsw-alias-border-l3)) 30%, transparent);
-}
-
-.lgSwatch[data-preset='frosted'] {
-  background: color-mix(in srgb, var(--dsu-lg-edge, var(--dsw-alias-border-l3)) 50%, transparent);
-}
-
-.lgSwatch[data-preset='thick'] {
-  background: color-mix(in srgb, var(--dsu-lg-edge, var(--dsw-alias-border-l3)) 70%, transparent);
-}
-
-.lgError {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--dsu-control-radius, 6px);
-  border: 1px solid var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-state-warn-primary);
-}
-
-.lgNote {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 18px;
+.hint {
+  margin: 2px 0 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* Narrow panes: the slider drops below the copy. */
+.advancedToggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0 8px 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.advancedToggle:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+}
+
+.advancedToggle:disabled {
+  cursor: default;
+}
+
+.chevron {
+  transition: transform 160ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.advancedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.surfaces {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.surfacePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsu-pill-radius, 999px);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 26px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pill:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-primary);
+}
+
+.pillOn {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 60%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.pill:disabled {
+  cursor: default;
+}
+
 @media (max-width: 560px) {
-  .row,
-  .lgSliderRow {
-    flex-wrap: wrap;
-  }
-
-  .lgControl {
-    width: 100%;
-  }
-
-  .lgControl .lgRange {
-    flex: 1 1 auto;
-    width: auto;
-  }
-
-  .presets {
-    flex-wrap: wrap;
+  .card {
+    padding: 14px 14px;
   }
 }

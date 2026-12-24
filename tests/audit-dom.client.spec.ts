@@ -18,8 +18,6 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
   Menu: () => null,
 }))
 import { KeyCapture } from '../src/client/settings/KeyCapture.tsx'
-import { normalizeConfig } from '../src/client/config.ts'
-import { AppearanceSection } from '../src/client/appearance/AppearanceSection.tsx'
 import { UsagePanel } from '../src/client/usage/UsagePanel.tsx'
 import { UsageOverlay } from '../src/client/usage/UsageOverlay.tsx'
 import { HistoryStrip } from '../src/client/history/HistoryStrip.tsx'
@@ -89,76 +87,6 @@ describe('M11 — KeyCapture honors Tab/Esc/modifiers and announces recording', 
     act(() => { window.dispatchEvent(escape) })
     expect(escape.defaultPrevented).toBe(true)
     expect(button.getAttribute('aria-pressed')).toBe('false')
-  })
-})
-
-describe('H4 / H10 — preset cards are buttons; removal lives outside; read-only locks', () => {
-  const stockTheme = normalizeConfig({ accent: '#4176e6' }, undefined)
-  const baseState = {
-    status: 'ready' as const,
-    writable: true,
-    values: { accent: '#4176e6' },
-    draft: { accent: '#4176e6' },
-    draftConfig: stockTheme,
-    shown: stockTheme,
-    dirty: false,
-    saving: false,
-    error: null as 'write' | null,
-    previewing: false,
-    myPresets: [{ id: 'mine', name: '我的外观', config: { accent: '#123456' } }],
-    activePreset: null,
-  }
-
-  function renderSection(writable: boolean, state: typeof baseState, actions: Record<string, unknown>) {
-    return mount(createElement(AppearanceSection, {
-      t: t as never,
-      useAppearance: ((sel: (value: unknown) => unknown) => sel(state)) as never,
-      setField: () => {},
-      applyFontPreset: () => {},
-      randomInspiration: () => {},
-      resetGroup: () => {},
-      preview: () => {},
-      applyPreset: () => {},
-      saveMyPreset: () => {},
-      removeMyPreset: () => {},
-      applyMyPreset: () => {},
-      cancelPreview: () => {},
-      save: () => {},
-      resetAll: () => {},
-      renderSlot: () => null,
-      close: () => {},
-      ...actions,
-    } as never))
-  }
-
-  it('renders the my-preset card as a <button> with the remove action as its sibling', () => {
-    const view = renderSection(true, baseState, {})
-    const card = [...view.querySelectorAll('button')].find(node => node.textContent?.includes('我的外观'))!
-    expect(card).toBeDefined()
-    expect(card.tagName).toBe('BUTTON')
-    expect(card.querySelector('button')).toBeNull()
-    expect(card.getAttribute('role')).toBeNull()
-    const remove = view.querySelector('button[aria-label="removeMyPreset"]') as HTMLButtonElement
-    expect(remove).not.toBeNull()
-    expect(card.contains(remove)).toBe(false)
-    expect(remove.parentElement?.tagName).toBe('DIV')
-  })
-
-  it('locks both the card and the remove action when the document is read-only', () => {
-    const view = renderSection(false, { ...baseState, writable: false }, {})
-    const card = [...view.querySelectorAll('button')].find(node => node.textContent?.includes('我的外观')) as HTMLButtonElement
-    const remove = view.querySelector('button[aria-label="removeMyPreset"]') as HTMLButtonElement
-    expect(card.disabled).toBe(true)
-    expect(remove.disabled).toBe(true)
-  })
-
-  it('selects a my-preset through the button click and shows localized preset copy keys', () => {
-    const applied: string[] = []
-    const view = renderSection(true, baseState, { applyMyPreset: (id: string) => applied.push(id) })
-    const card = [...view.querySelectorAll('button')].find(node => node.textContent?.includes('我的外观'))!
-    act(() => { card.click() })
-    expect(applied).toEqual(['mine'])
-    expect(view.textContent).toContain('preset.ink-teal.name')
   })
 })
 

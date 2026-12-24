@@ -1,29 +1,18 @@
 /**
- * Theme preset registry: named, reusable partial configs.
+ * Theme preset registry: named accent colors.
  *
- * This is the plugin's main extension surface — adding a new "art choice" is
- * one entry here: pick an id/name/description and a partial config. Users
- * select it from the appearance page (one-click preview) or with
- * `preset: '<id>'` in their profile row; any explicit config field still
- * overrides the preset (DEFAULTS ← preset ← explicit config).
- *
- * Each preset is a complete art direction: a pure color-gradient wash (the
- * theme base when no wallpaper is set), accent, gradient/scrim, the glass +
- * opacity recipe, and the refinement knobs (cornerRadius / surfaceShadow /
- * focusGlow / wallpaperTone / darkAccent). Presets do not ship wallpapers —
- * the gradient *is* the theme; a user's own `wallpaper` config still wins
- * and layers under it.
- *
- * The six schemes use muted, low-saturation "高级" tones and are named after
- * their dominant color with a minimal two-character name.
+ * Presets are the plugin's light extension surface: adding a color is one
+ * entry here. The appearance page shows their accents as one-click swatches,
+ * and `preset: '<id>'` in the profile row still resolves through
+ * `resolvePreset`; any explicit `accent` still overrides the preset.
  */
 import type { CustomThemeConfig } from './config.ts'
 
 /** One preset id (drives the locale key shape). */
 export type ThemePresetId = 'ink-teal' | 'ink-blue' | 'dusty-rose' | 'apricot-gold' | 'mist-gray' | 'ink-violet'
 
-/** Locale key for a preset's name / description (see appearance-locales). */
-export type PresetCopyKey = `preset.${ThemePresetId}.${'name' | 'desc'}`
+/** Locale key for a preset's name (see appearance-locales). */
+export type PresetCopyKey = `preset.${ThemePresetId}.name`
 
 /** One named preset. */
 export interface ThemePreset {
@@ -31,185 +20,31 @@ export interface ThemePreset {
   id: ThemePresetId
   /** Locale key of the short display name. */
   nameKey: PresetCopyKey
-  /** Locale key of the one-line description (README + settings gallery). */
-  descriptionKey: PresetCopyKey
+  /** Accent hex shown in the swatch row. */
+  accent: string
   /** Partial config overlaid on DEFAULTS. */
   config: Partial<CustomThemeConfig>
 }
 
-/** 黛青 — ink-teal jade, quiet and deep. */
-const INK_TEAL: ThemePreset = {
-  id: 'ink-teal',
-  nameKey: 'preset.ink-teal.name',
-  descriptionKey: 'preset.ink-teal.desc',
-  config: {
-    wallpaper: '',
-    glass: 'light',
-    accent: '#1e8f7e',
-    autoAccent: false,
-    surfaceOpacity: 40,
-    sidebarOpacity: 40,
-    chatSurfaceOpacity: 64,
-    inputOpacity: 70,
-    codeBlockOpacity: 50,
-    darkSurfaceOpacity: 40,
-    gradient: 'linear-gradient(160deg, rgb(30 143 126 / 0.42) 0%, rgb(103 197 178 / 0.26) 55%, rgb(243 250 247 / 0.34) 100%)',
-    darkScrim: 18,
-    fontFamily: '',
-    scrollbarAccent: true,
-    vignette: false,
-    cornerRadius: 'lg',
-    surfaceShadow: 'soft',
-    focusGlow: 'on',
-    wallpaperTone: 'inherit',
-    darkAccent: '',
-  },
-}
+const preset = (id: ThemePresetId, accent: string): ThemePreset => ({
+  id,
+  nameKey: `preset.${id}.name`,
+  accent,
+  config: { accent },
+})
 
-/** 黛蓝 — deep ink blue, restrained. */
-const INK_BLUE: ThemePreset = {
-  id: 'ink-blue',
-  nameKey: 'preset.ink-blue.name',
-  descriptionKey: 'preset.ink-blue.desc',
-  config: {
-    wallpaper: '',
-    glass: 'light',
-    accent: '#3f63d8',
-    autoAccent: false,
-    surfaceOpacity: 38,
-    sidebarOpacity: 38,
-    chatSurfaceOpacity: 62,
-    inputOpacity: 68,
-    codeBlockOpacity: 48,
-    darkSurfaceOpacity: 38,
-    gradient: 'linear-gradient(160deg, rgb(63 99 216 / 0.40) 0%, rgb(129 158 233 / 0.24) 55%, rgb(246 248 253 / 0.34) 100%)',
-    darkScrim: 18,
-    fontFamily: '',
-    scrollbarAccent: true,
-    vignette: false,
-    cornerRadius: 'md',
-    surfaceShadow: 'soft',
-    focusGlow: 'on',
-    wallpaperTone: 'inherit',
-    darkAccent: '',
-  },
-}
-
-/** 藕荷 — dusty lotus rose, warm and gentle. */
-const DUSTY_ROSE: ThemePreset = {
-  id: 'dusty-rose',
-  nameKey: 'preset.dusty-rose.name',
-  descriptionKey: 'preset.dusty-rose.desc',
-  config: {
-    wallpaper: '',
-    glass: 'light',
-    accent: '#c2788f',
-    autoAccent: false,
-    surfaceOpacity: 42,
-    sidebarOpacity: 42,
-    chatSurfaceOpacity: 66,
-    inputOpacity: 70,
-    codeBlockOpacity: 52,
-    darkSurfaceOpacity: 42,
-    gradient: 'linear-gradient(160deg, rgb(194 120 143 / 0.36) 0%, rgb(224 168 186 / 0.22) 55%, rgb(252 246 248 / 0.32) 100%)',
-    darkScrim: 16,
-    fontFamily: '',
-    scrollbarAccent: true,
-    vignette: false,
-    cornerRadius: 'md',
-    surfaceShadow: 'soft',
-    focusGlow: 'inherit',
-    wallpaperTone: 'inherit',
-    darkAccent: '',
-  },
-}
-
-/** 杏金 — apricot gold, understated warmth. */
-const APRICOT_GOLD: ThemePreset = {
-  id: 'apricot-gold',
-  nameKey: 'preset.apricot-gold.name',
-  descriptionKey: 'preset.apricot-gold.desc',
-  config: {
-    wallpaper: '',
-    glass: 'light',
-    accent: '#c0863c',
-    autoAccent: false,
-    surfaceOpacity: 42,
-    sidebarOpacity: 42,
-    chatSurfaceOpacity: 66,
-    inputOpacity: 72,
-    codeBlockOpacity: 52,
-    darkSurfaceOpacity: 42,
-    gradient: 'linear-gradient(160deg, rgb(192 134 60 / 0.36) 0%, rgb(224 184 122 / 0.22) 55%, rgb(250 246 238 / 0.32) 100%)',
-    darkScrim: 16,
-    fontFamily: '',
-    scrollbarAccent: true,
-    vignette: false,
-    cornerRadius: 'md',
-    surfaceShadow: 'soft',
-    focusGlow: 'inherit',
-    wallpaperTone: 'inherit',
-    darkAccent: '',
-  },
-}
-
-/** 雾灰 — cool slate mist, calm and quiet. */
-const MIST_GRAY: ThemePreset = {
-  id: 'mist-gray',
-  nameKey: 'preset.mist-gray.name',
-  descriptionKey: 'preset.mist-gray.desc',
-  config: {
-    wallpaper: '',
-    glass: 'frosted',
-    accent: '#64728e',
-    autoAccent: false,
-    surfaceOpacity: 30,
-    sidebarOpacity: 30,
-    chatSurfaceOpacity: 52,
-    inputOpacity: 60,
-    codeBlockOpacity: 40,
-    darkSurfaceOpacity: 30,
-    gradient: 'linear-gradient(160deg, rgb(100 114 142 / 0.34) 0%, rgb(44 52 72 / 0.38) 55%, rgb(16 19 27 / 0.48) 100%)',
-    darkScrim: 26,
-    fontFamily: '',
-    scrollbarAccent: false,
-    vignette: true,
-    cornerRadius: 'md',
-    surfaceShadow: 'medium',
-    focusGlow: 'inherit',
-    wallpaperTone: 'inherit',
-    darkAccent: '',
-  },
-}
-
-/** 墨紫 — ink violet, quiet mystery for dark mode. */
-const INK_VIOLET: ThemePreset = {
-  id: 'ink-violet',
-  nameKey: 'preset.ink-violet.name',
-  descriptionKey: 'preset.ink-violet.desc',
-  config: {
-    wallpaper: '',
-    glass: 'frosted',
-    accent: '#8268c4',
-    autoAccent: false,
-    surfaceOpacity: 28,
-    sidebarOpacity: 28,
-    chatSurfaceOpacity: 50,
-    inputOpacity: 60,
-    codeBlockOpacity: 40,
-    darkSurfaceOpacity: 28,
-    gradient: 'linear-gradient(160deg, rgb(130 104 196 / 0.36) 0%, rgb(76 62 122 / 0.42) 55%, rgb(22 18 38 / 0.52) 100%)',
-    darkScrim: 30,
-    fontFamily: '',
-    scrollbarAccent: true,
-    vignette: true,
-    cornerRadius: 'lg',
-    surfaceShadow: 'medium',
-    focusGlow: 'on',
-    wallpaperTone: 'inherit',
-    darkAccent: '#8268c4',
-  },
-}
+/** 黛青 — jade teal. */
+const INK_TEAL = preset('ink-teal', '#1e8f7e')
+/** 黛蓝 — deep ink blue. */
+const INK_BLUE = preset('ink-blue', '#3f63d8')
+/** 藕荷 — dusty lotus rose. */
+const DUSTY_ROSE = preset('dusty-rose', '#c2788f')
+/** 杏金 — apricot gold. */
+const APRICOT_GOLD = preset('apricot-gold', '#c0863c')
+/** 雾灰 — cool slate mist. */
+const MIST_GRAY = preset('mist-gray', '#64728e')
+/** 墨紫 — ink violet. */
+const INK_VIOLET = preset('ink-violet', '#8268c4')
 
 /** All shipped presets, in display order. */
 export const PRESETS: readonly ThemePreset[] = [
@@ -217,7 +52,7 @@ export const PRESETS: readonly ThemePreset[] = [
 ]
 
 /** Id → preset lookup. */
-export const PRESET_MAP: ReadonlyMap<string, ThemePreset> = new Map(PRESETS.map((preset) => [preset.id, preset]))
+export const PRESET_MAP: ReadonlyMap<string, ThemePreset> = new Map(PRESETS.map((entry) => [entry.id, entry]))
 
 /**
  * Resolve a preset id to its partial config.

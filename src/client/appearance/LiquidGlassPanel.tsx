@@ -1,25 +1,20 @@
 /**
- * The "液态玻璃" block of the 外观 settings section: master switch, material
- * presets, every material knob as a slider, and per-surface switches. Slider
- * drags preview through `previewLiquid` (CSS variables only) and persist
- * through `setLiquid` on a short debounce, so dragging stays smooth and the
- * remote settings service is not spammed.
- *
- * Moved here from 动效 (the material is a look, not a motion): it writes the
- * material fields straight to the settings scope, while the rest of this page
- * edits a draft — the controller keeps a draft preview on screen across those
- * writes (see controller.sync).
+ * The 液态玻璃 card of the appearance page: master switch, one 通透度 slider
+ * and a collapsed 高级调节 disclosure (blur, refraction, radius, shadow and
+ * the five surfaces). Slider drags preview through `previewLiquid` (CSS
+ * variables only) and persist through `setLiquid` after a short debounce, so
+ * dragging stays smooth and the remote settings service is not spammed.
  */
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import {
-  LG_NUMBERS, LG_PRESETS, LG_SURFACES,
+  LG_NUMBERS, LG_SURFACES,
   type LiquidGlassConfig, type LiquidGlassNumberField,
 } from '../liquid-glass/fields.ts'
 import type { LiquidGlassKey } from './appearance-locales.ts'
-import { DshDropdown } from '../controls/Dropdown.tsx'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassSlider } from '../controls/glass/GlassSlider.tsx'
-import { GlassAccordion, GlassButton } from '../controls/glass/GlassPrimitives.tsx'
+import { GlassCard } from '../controls/glass/GlassPrimitives.tsx'
+import { useDebouncedWrites } from './useDebouncedWrites.ts'
 import css from './LiquidGlassPanel.module.css'
 
 /** Props supplied by the appearance section (the scope actions live in index.ts). */
@@ -30,239 +25,158 @@ export interface LiquidGlassPanelProps {
   setLiquid: (field: string, value: boolean | number) => Promise<unknown> | void
   /** Preview one material field without persisting it. */
   previewLiquid: (field: string, value: boolean | number) => void
-  /** Reset every material field to its default (material switches off). */
-  resetLiquid: () => Promise<unknown> | void
-  /** Apply one material preset bundle. */
-  applyLiquidPreset: (presetId: string) => Promise<unknown> | void
+  /** False while the settings document is read-only. */
+  writable: boolean
+  /** Called after each write settles (false = rejected). */
+  onResult: (ok: boolean) => void
+  /** Incremented by the page reset to cancel staged drafts/timers. */
+  resetSignal?: number
   /** The appearance section's translator. */
   t: (key: LiquidGlassKey) => string
 }
 
-/** Slider rows, in display order. */
-const LG_SLIDERS: readonly {
+interface SliderSpec {
   field: LiquidGlassNumberField
+  title: LiquidGlassKey
+  desc?: LiquidGlassKey
   min: number
   max: number
   step: number
   unit: string
-  title: LiquidGlassKey
-  desc: LiquidGlassKey
-}[] = [
-  { field: 'liquidGlassBase', min: 0, max: 100, step: 1, unit: '%', title: 'lgBaseTitle', desc: 'lgBaseDesc' },
-  { field: 'liquidGlassFill', min: 0, max: 60, step: 1, unit: '%', title: 'lgFillTitle', desc: 'lgFillDesc' },
-  { field: 'liquidGlassBlur', min: 0, max: 60, step: 1, unit: 'px', title: 'lgBlurTitle', desc: 'lgBlurDesc' },
-  { field: 'liquidGlassSaturate', min: 100, max: 300, step: 5, unit: '%', title: 'lgSatTitle', desc: 'lgSatDesc' },
-  { field: 'liquidGlassBrightness', min: 80, max: 140, step: 1, unit: '%', title: 'lgBrightTitle', desc: 'lgBrightDesc' },
-  { field: 'liquidGlassRefractionHeight', min: 0, max: 48, step: 1, unit: 'px', title: 'lgRhTitle', desc: 'lgRhDesc' },
-  { field: 'liquidGlassRefractionAmount', min: 0, max: 40, step: 1, unit: 'px', title: 'lgRaTitle', desc: 'lgRaDesc' },
-  { field: 'liquidGlassDispersion', min: 0, max: 10, step: 1, unit: '', title: 'lgDispTitle', desc: 'lgDispDesc' },
-  { field: 'liquidGlassRim', min: 0, max: 100, step: 1, unit: '%', title: 'lgRimTitle', desc: 'lgRimDesc' },
-  { field: 'liquidGlassSheen', min: 0, max: 100, step: 1, unit: '%', title: 'lgSheenTitle', desc: 'lgSheenDesc' },
-  { field: 'liquidGlassSheenSpeed', min: 4, max: 30, step: 1, unit: 's', title: 'lgSpeedTitle', desc: 'lgSpeedDesc' },
-  { field: 'liquidGlassRadius', min: 8, max: 40, step: 1, unit: 'px', title: 'lgRadiusTitle', desc: 'lgRadiusDesc' },
-  { field: 'liquidGlassShadow', min: 0, max: 100, step: 1, unit: '%', title: 'lgShadowTitle', desc: 'lgShadowDesc' },
-]
-
-/** Three display groups: material / edge / light (13 knobs no longer read as a debug table). */
-const LG_GROUPS: readonly {
-  key: string
-  title: LiquidGlassKey
-  fields: readonly LiquidGlassNumberField[]
-}[] = [
-  { key: 'material', title: 'lgGroupMaterial', fields: ['liquidGlassBase', 'liquidGlassFill', 'liquidGlassBlur', 'liquidGlassSaturate', 'liquidGlassBrightness'] },
-  { key: 'edge', title: 'lgGroupEdge', fields: ['liquidGlassRefractionHeight', 'liquidGlassRefractionAmount', 'liquidGlassDispersion', 'liquidGlassRadius'] },
-  { key: 'light', title: 'lgGroupLight', fields: ['liquidGlassRim', 'liquidGlassSheen', 'liquidGlassSheenSpeed', 'liquidGlassShadow'] },
-]
-
-const SLIDER_BY_FIELD = new Map(LG_SLIDERS.map(slider => [slider.field, slider]))
-
-/** Preset label / description locale keys. */
-const LG_PRESET_META: Readonly<Record<string, { label: LiquidGlassKey; desc: LiquidGlassKey }>> = {
-  clear: { label: 'lgPresetClear', desc: 'lgPresetClearDesc' },
-  frosted: { label: 'lgPresetFrosted', desc: 'lgPresetFrostedDesc' },
-  thick: { label: 'lgPresetThick', desc: 'lgPresetThickDesc' },
 }
 
-/** Render the liquid-glass settings block. */
+const TRANSPARENCY: SliderSpec = {
+  field: 'liquidGlassBase',
+  title: 'lgTransparencyTitle',
+  desc: 'lgTransparencyDesc',
+  min: LG_NUMBERS.liquidGlassBase[0],
+  max: LG_NUMBERS.liquidGlassBase[1],
+  step: 1,
+  unit: '%',
+}
+
+const ADVANCED_SLIDERS: readonly SliderSpec[] = [
+  { field: 'liquidGlassBlur', title: 'lgBlurTitle', desc: 'lgBlurDesc', min: LG_NUMBERS.liquidGlassBlur[0], max: LG_NUMBERS.liquidGlassBlur[1], step: 1, unit: 'px' },
+  { field: 'liquidGlassRefractionAmount', title: 'lgRefractionTitle', desc: 'lgRefractionDesc', min: LG_NUMBERS.liquidGlassRefractionAmount[0], max: LG_NUMBERS.liquidGlassRefractionAmount[1], step: 1, unit: '' },
+  { field: 'liquidGlassRadius', title: 'lgRadiusTitle', desc: 'lgRadiusDesc', min: LG_NUMBERS.liquidGlassRadius[0], max: LG_NUMBERS.liquidGlassRadius[1], step: 1, unit: 'px' },
+  { field: 'liquidGlassShadow', title: 'lgShadowTitle', desc: 'lgShadowDesc', min: LG_NUMBERS.liquidGlassShadow[0], max: LG_NUMBERS.liquidGlassShadow[1], step: 1, unit: '%' },
+]
+
+const EMPTY: Partial<LiquidGlassConfig> = {}
+
+/** Render the liquid-glass settings card. */
 export function LiquidGlassPanel({
-  liquid, setLiquid, previewLiquid, resetLiquid, applyLiquidPreset, t,
+  liquid, setLiquid, previewLiquid, writable, onResult, resetSignal = 0, t,
 }: LiquidGlassPanelProps) {
-  const [draft, setDraft] = useState<Record<string, number | boolean>>({})
-  const [failed, setFailed] = useState(false)
-  const draftRef = useRef(draft)
-  draftRef.current = draft
-  const timers = useRef<Record<string, number>>({})
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const values = useMemo(() => (liquid ?? EMPTY) as Record<string, unknown>, [liquid])
+  const writes = useDebouncedWrites({
+    values,
+    persist: (field, next) => setLiquid(field, next as boolean | number),
+    preview: (field, next) => { previewLiquid(field, next as boolean | number) },
+    onResult,
+  })
+  // Page reset: cancel any staged drag/timer so it cannot overwrite defaults.
+  useEffect(() => { writes.clear() }, [resetSignal])
+  const enabled = writes.valueOf<boolean>('liquidGlassEnabled', false) === true
+  const active = enabled && writable
 
-  /** Persist through the injected action and surface a rejected write. */
-  const persist = (field: string, next: number | boolean): void => {
-    Promise.resolve(setLiquid(field, next)).then((ok) => {
-      // A later accepted write clears an earlier transient rejection banner.
-      setFailed(ok === false)
-    }).catch(() => setFailed(true))
-  }
-  const runBulk = (task: Promise<unknown> | void): void => {
-    Promise.resolve(task).then((ok) => {
-      setFailed(ok === false)
-    }).catch(() => setFailed(true))
-  }
-  /** Drop every pending debounce + staged override (reset / preset bundle). */
-  const clearPending = (): void => {
-    for (const timer of Object.values(timers.current)) window.clearTimeout(timer)
-    timers.current = {}
-    setDraft({})
-  }
-
-  useEffect(() => () => {
-    // Unmount flush: persist any debounced drag instead of losing it.
-    const pending = { ...timers.current }
-    timers.current = {}
-    for (const [field, timer] of Object.entries(pending)) {
-      window.clearTimeout(timer)
-      const next = draftRef.current[field]
-      if (next !== undefined) void Promise.resolve(setLiquid(field, next)).catch(() => {})
-    }
-  }, [])
-
-  // External values changed (reset / preset / settings reload): drop stale
-  // staged values once the external field matches what was last written.
-  useEffect(() => {
-    setDraft((current) => {
-      let changed = false
-      const next = { ...current }
-      for (const field of Object.keys(current)) {
-        const external = (liquid as Record<string, unknown> | undefined)?.[field]
-        if (external === current[field] && !(field in timers.current)) {
-          delete next[field]
-          changed = true
-        }
-      }
-      return changed ? next : current
-    })
-  }, [liquid])
-
-  const value = (field: string, fallback: number | boolean): number | boolean => {
-    if (field in draft) return draft[field]!
-    const current = (liquid as Record<string, unknown> | undefined)?.[field]
-    return current === undefined || current === null ? fallback : current as number | boolean
-  }
-  const push = (field: string, next: number | boolean, immediate = false): void => {
-    setDraft((current) => {
-      return { ...current, [field]: next }
-    })
-    previewLiquid(field, next)
-    const pending = timers.current[field]
-    if (pending !== undefined) window.clearTimeout(pending)
-    timers.current[field] = window.setTimeout(() => {
-      delete timers.current[field]
-      persist(field, next)
-    }, immediate ? 0 : 240)
-  }
-  const enabled = value('liquidGlassEnabled', false) === true
-  const row = (className: string, title: LiquidGlassKey, desc: LiquidGlassKey, control: ReactNode, key?: string): ReactElement => (
-    <div className={className} key={key}>
-      <div className={css.rowText}>
-        <div className={css.title}>{t(title)}</div>
-        <div className={css.desc}>{t(desc)}</div>
+  const slider = (spec: SliderSpec): ReactElement => {
+    const fallback = LG_NUMBERS[spec.field][2]
+    const value = Number(writes.valueOf(spec.field, fallback))
+    return (
+      <div key={spec.field} className={css.sliderRow}>
+        <GlassSlider
+          id={`lg-${spec.field}`}
+          label={t(spec.title)}
+          value={value}
+          min={spec.min}
+          max={spec.max}
+          step={spec.step}
+          disabled={!active}
+          showValue
+          formatValue={(next) => `${next}${spec.unit}`}
+          ariaLabel={t(spec.title)}
+          onChange={(next) => writes.push(spec.field, next)}
+        />
+        {spec.desc !== undefined ? <p className={css.hint}>{t(spec.desc)}</p> : null}
       </div>
-      {control}
-    </div>
-  )
+    )
+  }
+
   return (
-    <GlassAccordion title={t('lgTitle')} defaultOpen className={css.lgSection}>
-      <p className={css.intro}>{t('lgIntro')}</p>
-      {failed ? <p className={css.lgError} role="alert">{t('lgSaveFailed')}</p> : null}
-      {row(`${css.row} ${css.rowDivider}`, 'lgToggleTitle', 'lgToggleDesc', (
+    <GlassCard className={css.card}>
+      <div>
+        <h3 className={css.cardTitle}>{t('lgTitle')}</h3>
+        <p className={css.cardDesc}>{t('lgIntro')}</p>
+      </div>
+
+      <div className={css.switchRow}>
+        <div className={css.rowText}>
+          <div className={css.rowTitle}>{t('lgToggleTitle')}</div>
+          <div className={css.rowDesc}>{t('lgToggleDesc')}</div>
+        </div>
         <DshSwitch
           checked={enabled}
-          onChange={next => push('liquidGlassEnabled', next, true)}
+          disabled={!writable}
+          onChange={(next) => writes.push('liquidGlassEnabled', next, true)}
           label={t('lgToggleTitle')}
         />
-      ))}
-      {row(`${css.row} ${css.rowDivider} ${enabled ? '' : css.rowDisabled}`, 'lgPresetTitle', 'lgPresetDesc', (
-        <div className={css.presets} role="group" aria-label={t('lgPresetTitle')}>
-          {LG_PRESETS.map((preset) => {
-            const meta = LG_PRESET_META[preset.id]
-            return (
-              <GlassButton
-                key={preset.id}
-                size="sm"
-                variant="quiet"
-                disabled={!enabled}
-                title={t(meta.desc)}
-                onClick={() => { clearPending(); runBulk(applyLiquidPreset(preset.id)) }}
-              >
-                <span className={css.lgSwatch} data-preset={preset.id} aria-hidden />
-                {t(meta.label)}
-              </GlassButton>
-            )
-          })}
-        </div>
-      ))}
-      <div className={enabled ? '' : css.lgDim}>
-        {LG_GROUPS.map((group) => (
-          <div key={group.key} className={css.lgGroup}>
-            <div className={css.lgGroupTitle}>{t(group.title)}</div>
-            {group.fields.map((field) => {
-              const slider = SLIDER_BY_FIELD.get(field)
-              if (slider === undefined) return null
-              const current = Number(value(slider.field, LG_NUMBERS[slider.field][2]))
-              return row(css.lgSliderRow, slider.title, slider.desc, (
-                <div className={css.lgControl}>
-                  <GlassSlider
-                    className={css.lgRange}
-                    min={slider.min}
-                    max={slider.max}
-                    step={slider.step}
-                    disabled={!enabled}
-                    showValue={false}
-                    ariaLabel={t(slider.title)}
-                    value={current}
-                    onChange={next => push(slider.field, next)}
-                  />
-                  <span className={css.lgValue}>{current}</span>
-                  {slider.unit !== '' ? <span className={css.lgUnit}>{slider.unit}</span> : null}
-                </div>
-              ), slider.field)
-            })}
-            {group.key === 'light' ? row(css.lgSliderRow, 'lgDepthTitle', 'lgDepthDesc', (
-              <DshSwitch
-                checked={value('liquidGlassDepth', true) !== false}
-                onChange={next => push('liquidGlassDepth', next, true)}
-                label={t('lgDepthTitle')}
-                disabled={!enabled}
-              />
-            ), 'depth') : null}
-          </div>
-        ))}
-        {row(css.lgSliderRow, 'lgSurfacesTitle', 'lgSurfacesDesc', (
-          <DshDropdown
-            multiple
-            label={t('lgSurfacesTitle')}
-            values={LG_SURFACES.filter(surface => value(surface.field, surface.defaultOn) === true).map(surface => surface.key)}
-            options={LG_SURFACES.map(surface => ({
-              id: surface.key,
-              label: t(`lgSurface_${surface.key}` as LiquidGlassKey),
-            }))}
-            onToggle={(key) => {
-              const surface = LG_SURFACES.find(entry => entry.key === key)
-              if (surface === undefined) return
-              push(surface.field, value(surface.field, surface.defaultOn) !== true, true)
-            }}
-            disabled={!enabled}
-            className={css.surfaceSelect}
-          />
-        ))}
-        <p className={css.lgNote}>{t('lgNote')}</p>
       </div>
-      {row(`${css.row} ${css.rowDivider}`, 'lgResetTitle', 'lgResetDesc', (
-        <GlassButton
-          size="sm"
-          variant="ghost"
-          onClick={() => { clearPending(); runBulk(resetLiquid()) }}
+
+      <div className={enabled ? css.controls : `${css.controls} ${css.dim}`}>
+        <div className={css.transparency}>
+          {slider(TRANSPARENCY)}
+          <div className={css.scaleEnds} aria-hidden="true">
+            <span>{t('lgTransparencySolid')}</span>
+            <span>{t('lgTransparencyClear')}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className={css.advancedToggle}
+          aria-expanded={advancedOpen}
+          aria-controls="lg-advanced"
+          disabled={!active}
+          onClick={() => { setAdvancedOpen((open) => !open) }}
         >
-          {t('lgReset')}
-        </GlassButton>
-      ))}
-    </GlassAccordion>
+          <span>{t('lgAdvanced')}</span>
+          <svg
+            className={advancedOpen ? `${css.chevron} ${css.chevronOpen}` : css.chevron}
+            width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"
+          >
+            <path d="M4 6.5 8 10.5 12 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {advancedOpen ? (
+          <div id="lg-advanced" className={css.advancedBody}>
+            {ADVANCED_SLIDERS.map(slider)}
+            <div className={css.surfaces}>
+              <div className={css.rowTitle}>{t('lgSurfacesTitle')}</div>
+              <p className={css.hint}>{t('lgSurfacesDesc')}</p>
+              <div className={css.surfacePills} role="group" aria-label={t('lgSurfacesTitle')}>
+                {LG_SURFACES.map((surface) => {
+                  const on = writes.valueOf<boolean>(surface.field, surface.defaultOn) === true
+                  return (
+                    <button
+                      key={surface.key}
+                      type="button"
+                      className={on ? `${css.pill} ${css.pillOn}` : css.pill}
+                      aria-pressed={on}
+                      disabled={!active}
+                      onClick={() => { writes.push(surface.field, !on, true) }}
+                    >
+                      {t(`lgSurface_${surface.key}` as LiquidGlassKey)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </GlassCard>
   )
 }
