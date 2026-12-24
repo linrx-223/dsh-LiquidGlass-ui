@@ -17,7 +17,7 @@ import type { MotionKey } from './motion-locales.ts'
 import { DshDropdown } from '../controls/Dropdown.tsx'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassButton } from '../controls/glass/GlassPrimitives.tsx'
-import { GlassThinkingOrbs } from '../controls/glass/GlassThinkingOrbs.tsx'
+import { OrbShowcase } from './OrbShowcase.tsx'
 import css from './MotionSection.module.css'
 
 /** Registration-side preference face. */
@@ -263,9 +263,6 @@ export function MotionSection({
           <div className={css.desc}>{translator('orbToggleDesc')}</div>
         </div>
         <div className={css.orbSide}>
-          {orbEnabled ? (
-            <GlassThinkingOrbs state="thinking" size={22} label={translator('orbPreview')} />
-          ) : null}
           <DshSwitch
             checked={orbEnabled}
             onChange={setThinkingOrbEnabled}
@@ -273,6 +270,7 @@ export function MotionSection({
           />
         </div>
       </div>
+      {orbEnabled ? <OrbShowcase groupLabel={translator('orbToggleTitle')} /> : null}
     </div>
   )
 }

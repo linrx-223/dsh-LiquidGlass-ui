@@ -31,6 +31,8 @@ export interface GlassThinkingOrbsProps {
   shimmer?: boolean
   /** Freeze both the particles and the label sweep. */
   paused?: boolean
+  /** Hide the orb from assistive tech (decorative previews beside a text label). */
+  'aria-hidden'?: boolean
   className?: string
 }
 
@@ -40,7 +42,7 @@ export interface GlassThinkingOrbsProps {
  */
 export function GlassThinkingOrbs({
   state = 'thinking', size = 40, color, speed = 1, label, tint = 0.6,
-  live: _live, shimmer = true, paused = false, className,
+  live: _live, shimmer = true, paused = false, 'aria-hidden': ariaHidden, className,
 }: GlassThinkingOrbsProps) {
   const diameter = Math.max(12, Math.min(256, size))
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -124,13 +126,15 @@ export function GlassThinkingOrbs({
 
   const stateName = ORB_LABELS[orbLanguage()][state]
   const pillStyle = { '--orb-tint': tint } as CSSProperties
+  const statusProps = ariaHidden === true
+    ? { 'aria-hidden': true as const }
+    : { role: 'status' as const, 'aria-atomic': true as const }
 
   return (
     <span
       className={[css.orb, label !== undefined && label !== '' ? css.pill : '', className].filter(Boolean).join(' ')}
       style={label !== undefined && label !== '' ? pillStyle : undefined}
-      role="status"
-      aria-atomic="true"
+      {...statusProps}
     >
       <canvas
         ref={canvasRef}
@@ -145,7 +149,7 @@ export function GlassThinkingOrbs({
         >
           {label}
         </span>
-      ) : (
+      ) : ariaHidden === true ? null : (
         <span className={css.stateName}>{stateName}</span>
       )}
     </span>

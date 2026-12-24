@@ -26,7 +26,7 @@ const ACTIVITY_STATE: Readonly<Record<string, ThinkingOrbState>> = {
   write: 'working',
   commands: 'working',
   code: 'working',
-  tools: 'working',
+  tools: 'connecting',
   subagents: 'working',
   context: 'working',
   questions: 'listening',
@@ -93,12 +93,12 @@ export function detectOrbState(root: ParentNode): ThinkingOrbState | null {
     if (mapped !== null) return mapped
   }
 
-  // 2) Streaming assistant step: reasoning row running → thinking, otherwise writing.
+  // 2) Streaming assistant step: running reasoning → solving, otherwise writing.
   const steps = root.querySelectorAll('[data-chat-flow-kind="assistant-step"]')
   for (let i = steps.length - 1; i >= 0; i -= 1) {
     const step = steps[i]
     if (step === undefined || step.querySelector('[data-streaming]') === null) continue
-    if (step.querySelector('[data-state="running"]') !== null) return 'thinking'
+    if (step.querySelector('[data-state="running"]') !== null) return 'solving'
     return 'writing'
   }
 

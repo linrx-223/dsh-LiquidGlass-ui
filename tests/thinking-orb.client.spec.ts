@@ -63,6 +63,7 @@ describe('orb phase vocabulary', () => {
     expect(orbStateFromActivity('read')).toBe('searching')
     expect(orbStateFromActivity('edit')).toBe('working')
     expect(orbStateFromActivity('commands')).toBe('working')
+    expect(orbStateFromActivity('tools')).toBe('connecting')
     expect(orbStateFromActivity('questions')).toBe('listening')
     expect(orbStateFromActivity('unknown-kind')).toBeNull()
     expect(orbStateFromActivity(null)).toBeNull()
@@ -94,7 +95,7 @@ describe('detectOrbState (host DOM markers)', () => {
     expect(detectOrbState(document)).toBe('searching')
   })
 
-  it('uses the streaming assistant step: running reasoning → thinking, text → writing', () => {
+  it('uses the streaming assistant step: running reasoning → solving, text → writing', () => {
     document.body.innerHTML = `
       <div data-chat-flow>
         <div data-chat-flow-kind="assistant-step">
@@ -104,7 +105,7 @@ describe('detectOrbState (host DOM markers)', () => {
         </div>
       </div>
       <div data-chat-running></div>`
-    expect(detectOrbState(document)).toBe('thinking')
+    expect(detectOrbState(document)).toBe('solving')
 
     document.body.innerHTML = `
       <div data-chat-flow>
