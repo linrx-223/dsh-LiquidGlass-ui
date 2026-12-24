@@ -10,7 +10,7 @@
  * no 2D context) and read back the ImageData it writes.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyLiquidGlass, disableLiquidGlass } from '../src/client/liquid-glass/liquid-glass.ts'
+import { applyLiquidGlass, clearLensMapCache, disableLiquidGlass } from '../src/client/liquid-glass/liquid-glass.ts'
 
 const enabled = { liquidGlassEnabled: true } as const
 /** A 200×100 dialog with 16px corners: small enough to reason about per pixel. */
@@ -64,6 +64,7 @@ function offset(map: ImageData, x: number, y: number, channel: number): number {
 
 afterEach(() => {
   disableLiquidGlass()
+  clearLensMapCache()
   // Every dialog left behind would be rasterised again by the next test.
   for (const dialog of document.querySelectorAll('[role=dialog]')) dialog.remove()
   vi.restoreAllMocks()
@@ -92,14 +93,18 @@ describe('rim — Highlight(width 0.5dp, White α0.5, BlendMode.Plus, angle 45°
     applyLiquidGlass(enabled)
     const css = styleText()
     const surfaces: readonly [string, string][] = [
-      ["[data-dsu-lg-dialog='1'] [role=dialog]", '1'],
-      ["[data-dsu-lg-menu='1'] [role=menu]", '.67'],
+      ["[data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material])", '1'],
       ["[data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']", '1.17'],
     ]
     for (const [selector, factor] of surfaces) {
       expect(css).toContain(`html[data-dsu-lg='1']${selector}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * ${factor})}`)
       expect(css).toContain(`html[data-dsu-lg='1']${selector}{border-radius:calc(var(--dsu-lg-radius, 24px) * ${factor})!important}`)
     }
+    const menuSelector = "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']"
+    expect(css).toContain(`${menuSelector}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * .67)}`)
+    expect(css).toContain(`${menuSelector}{border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important}`)
     expect(css.split('var(--dsu-lg-r, 24px) var(--dsu-lg-r, 24px) no-repeat').length - 1).toBe(4)
   })
 })

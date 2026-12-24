@@ -26,9 +26,12 @@ import {
   normalizeLiquidGlass, type LiquidGlassConfig, type LiquidGlassSurface,
 } from './fields.ts'
 import {
-  FLAT_ATTR, SKIN_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR,
+  FLAT_ATTR, SKIN_ATTR, SKIN_ENTER_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR,
   startOverlaySkin, stopOverlaySkin, sweepOverlaySkin,
 } from './overlay-skin.ts'
+import {
+  HOST_MATERIAL_ATTR, startHostMaterial, stopHostMaterial, sweepHostMaterial,
+} from './host-material.ts'
 
 /** Style element id (fallback host for the material rules). */
 const LG_STYLE_ID = 'dsu-liquid-glass-style'
@@ -53,10 +56,34 @@ const LEGACY_ALPHA_VARS = [
 /** Last applied (already normalized) material config; also drives live preview. */
 let lgState: LiquidGlassConfig | null = null
 
+/** The material block is known to be in a style tag (set by ensure, cleared
+ * when the material is disabled; sweep still re-checks after host rebuilds). */
+let lgStyleReady = false
+/** Whether the first synchronous overlay-skin sweep already ran; later applies
+ * coalesce into one sweep per frame (lgSkinRaf). */
+let lgSkinPrimed = false
+let lgSkinRaf = 0
+/** Whether the host menu-material sweep already primed for this material session. */
+let lgHostPrimed = false
+
+/** Material knobs that change the lens raster: they need a filter rebuild.
+ * The rest of the numeric knobs only move CSS custom properties. */
+const LG_LENS_FIELDS = new Set<keyof LiquidGlassConfig>(['liquidGlassRefractionAmount', 'liquidGlassRadius'])
+const LG_SURFACE_FIELDS = new Set<keyof LiquidGlassConfig>(LG_SURFACES.map(surface => surface.field))
+
 /** The stylesheet: the shared material + specular rim layers (all gated). */
 function liquidGlassCss(): string {
   const gate = (surface: LiquidGlassSurface, extra = ''): string =>
     surface.sel.map(sel => `html[${LG_FLAG}='1']${extra}[data-dsu-lg-${surface.key}='1'] ${sel}`).join(',')
+  const surfaceOf = (key: LiquidGlassSurface['key']): LiquidGlassSurface =>
+    LG_SURFACES.find(surface => surface.key === key)!
+  const dialogSurface = surfaceOf('dialog')
+  const menuSurface = surfaceOf('menu')
+  const dialogGate = gate(dialogSurface)
+  const menuGate = gate(menuSurface)
+  /* Host 0.3 menu-material surfaces adopted by host-material.ts share the
+   * menu tier: small, dense, lens-free glass that sits over page rows. */
+  const hostMaterialGate = `html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [${HOST_MATERIAL_ATTR}='1']`
   /* `layer` surfaces paint the material on a ::before layer instead of the
    * element: a backdrop-filter on the element would become the containing
    * block for its `position: fixed` descendants (the sidebar's collapse
@@ -67,7 +94,11 @@ function liquidGlassCss(): string {
   /* Adopted third-party overlay panels (overlay-skin.ts). They follow the
    * dialog surface switch and share the dialog's material, rim and radius. */
   const skinSel = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']`
-  const body = [...directSurfaces.map(surface => gate(surface)), skinSel].join(',')
+  const body = [
+    ...directSurfaces.map(surface => gate(surface)),
+    hostMaterialGate,
+    skinSel,
+  ].join(',')
   const pseudoSurfaces = LG_SURFACES.filter(surface => surface.pseudo)
   const pseudoParts = pseudoSurfaces.flatMap(surface => gate(surface).split(','))
   /* The lens (SVG displacement) runs AFTER the blur/saturate/brightness:
@@ -79,12 +110,14 @@ function liquidGlassCss(): string {
   const backdrop = 'blur(calc(var(--dsu-lg-blur) * var(--dsu-lg-blur-mul, 1))) saturate(var(--dsu-lg-sat)) brightness(calc(var(--dsu-lg-bright) * var(--dsu-lg-bright-mul, 1))) var(--dsu-lg-lens-gate, var(--dsu-lg-lens, ))'
   /* Each surface keeps its stock corner proportion; the radius knob scales
    * all three together instead of forcing one radius on every shape. */
+  const menuRadiusSel = `${menuGate},${hostMaterialGate}`
   const radiusRules = [...LG_SURFACES.filter(surface => surface.pseudo).map((surface) => {
     // 24px × 0.67 ≈ the stock 16px menu rounding; the slider scales it from there.
     const factor = surface.key === 'menu' ? '.67' : surface.key === 'composer' ? '1.17' : '1'
+    const sel = surface.key === 'menu' ? menuRadiusSel : gate(surface)
     // --dsu-lg-r also sizes the rim's corner boxes. It is a rule of its own,
     // on its own line, so the border-radius rule below stays exactly as it was.
-    return `${gate(surface)}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * ${factor})}\n${gate(surface)}{border-radius:calc(var(--dsu-lg-radius, 24px) * ${factor})!important}`
+    return `${sel}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * ${factor})}\n${sel}{border-radius:calc(var(--dsu-lg-radius, 24px) * ${factor})!important}`
   }),
   // Adopted overlays are dialog-shaped: same 1× radius, own anchor default.
   `${skinSel}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * 1)}\n${skinSel}{border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important}`,
@@ -97,7 +130,7 @@ function liquidGlassCss(): string {
    * specificity. Unlayered it outranked `.rezYhW_menu`, dropped that popover
    * into normal flow at the end of <body>, and grew the document by the
    * popover's height, which scrolled the whole shell. */
-  const anchorRule = pseudoParts.length === 0 ? '' : `@layer{${pseudoParts.join(',')}{position:relative}}`
+  const anchorRule = pseudoParts.length === 0 ? '' : `@layer{${[...pseudoParts, hostMaterialGate].join(',')}{position:relative}}`
   /* Adopted overlays only need the anchor when their computed position is
    * static (overlay-skin.ts checks first), so native top-layer dialogs keep
    * the UA's fixed positioning. */
@@ -125,11 +158,16 @@ function liquidGlassCss(): string {
     }).join(',')
   }
   const rimRule = (): string => {
-    const parts = [...pseudoSurfaces.flatMap(surface => gate(surface).split(',')), skinSel].map(sel => `${sel}::before`)
+    const parts = [
+      ...pseudoSurfaces.flatMap(surface => gate(surface).split(',')),
+      hostMaterialGate,
+      skinSel,
+    ].map(sel => `${sel}::before`)
     if (parts.length === 0) return ''
     /* Rim 60 (the slider's default) is the library's α0.5, hence 5/6:
      * 60 → 35% along the edges and 50% on the lit corners. */
     return `${parts.join(',')}{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;`
+      + `backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;`
       + `background:conic-gradient(from 270deg at 100% 100%,${rimArc(false)}) 0 0/${RIM_ARC} ${RIM_ARC} no-repeat,`
       + `conic-gradient(from 0deg at 0 100%,${rimArc(true)}) 100% 0/${RIM_ARC} ${RIM_ARC} no-repeat,`
       + `conic-gradient(from 90deg at 0 0,${rimArc(false)}) 100% 100%/${RIM_ARC} ${RIM_ARC} no-repeat,`
@@ -147,7 +185,7 @@ function liquidGlassCss(): string {
    * an optional floor: text surfaces (menus) must keep a readable fill even
    * at high 通透度, otherwise the page behind turns into grey smudges under
    * the labels. */
-  const material = `background-color:color-mix(in srgb, var(--dsu-lg-surface) max(var(--dsu-lg-fill-floor, 0%), calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%)), transparent)!important;background-image:linear-gradient(180deg, color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * 100%), transparent), transparent 60%),linear-gradient(180deg, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 125%), transparent), color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 50%), transparent) 55%, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%), transparent))!important;backdrop-filter:${backdrop};-webkit-backdrop-filter:${backdrop};box-shadow:var(--dsu-lg-shadow),inset 0 calc(var(--dsu-lg-rh) * -.5) var(--dsu-lg-rh) color-mix(in srgb, var(--dsu-lg-depth) calc(var(--dsu-lg-depth-a) * 100%), transparent)`
+  const material = `background-color:color-mix(in srgb, var(--dsu-lg-surface) max(var(--dsu-lg-fill-floor, 0%), calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%)), transparent)!important;background-image:linear-gradient(180deg, color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * 100%), transparent), transparent 60%),linear-gradient(180deg, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 125%), transparent), color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 50%), transparent) 55%, color-mix(in srgb, var(--dsu-lg-surface) calc(var(--dsu-lg-fill) * var(--dsu-lg-fill-mul, 1) * 100%), transparent))!important;backdrop-filter:${backdrop}!important;-webkit-backdrop-filter:${backdrop}!important;box-shadow:var(--dsu-lg-shadow),inset 0 calc(var(--dsu-lg-rh) * -.5) var(--dsu-lg-rh) color-mix(in srgb, var(--dsu-lg-depth) calc(var(--dsu-lg-depth-a) * 100%), transparent)`
   /* `layer` surfaces: the element keeps no material of its own (no backdrop
    * containing block, so fixed descendants stay viewport-fixed); the material
    * paints on a z-index:-1 ::before, which is isolated so it sits above the
@@ -166,6 +204,15 @@ function liquidGlassCss(): string {
   const skinCancel = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']{background-color:var(--dsu-lg-host-scrim, rgb(0 0 0 / .46))!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-radius:0!important;--dsu-lg-lens-gate:blur(0px)}`
     + `\nhtml[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']::before,\nhtml[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_HOST_ATTR}='1']::after{content:none!important;display:none!important}`
   const skinFlat = `html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${FLAT_ATTR}='1']{background-color:transparent!important;background-image:none!important}`
+  /* DSH 0.3 MenuSurface paints the Host's own translucent menu fill in an
+     inner `_material` layer. That layer sat above the plugin glass and hid it
+     (the account menu turned into a solid gray slab under the plugin rim);
+     the surface itself wears the menu tier now, so the inner plate is gone. */
+  const menuMaterialChild = `html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [data-menu-material] > [class*='_material']{display:none!important}`
+  const scrolledDialog = gate(dialogSurface, `[${LG_SCROLL_FLAG}='1']`)
+  const scrolledSkin = `html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']`
+  const scrolledMenu = gate(menuSurface, `[${LG_SCROLL_FLAG}='1']`)
+  const scrolledHostMaterial = `html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-menu='1'] [${HOST_MATERIAL_ATTR}='1']`
   return `@property --dsu-lg-fill{syntax:'<number>';inherits:true;initial-value:.1}
 @property --dsu-lg-rim-a{syntax:'<number>';inherits:true;initial-value:.6}
 html[${LG_FLAG}='1'] body{--dsu-lg-surface:var(--dsw-static-neutral-bluish-00);--dsu-lg-rim-color:var(--dsw-static-neutral-bluish-00);--dsu-lg-edge:var(--dsw-static-neutral-bluish-950);--dsu-lg-depth:var(--dsw-static-neutral-bluish-950);--dsu-lg-shadow:${shadow}}
@@ -178,14 +225,13 @@ ${layeredRules}
    of page rows, and at high 通透度 whatever is behind (an accent-filled
    slider track) reads through the body. The menu has no lens (fields.ts), so
    the only remaining backdrop effect is its blur. */
-html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog'],
-html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']{--dsu-lg-blur-mul:2;--dsu-lg-bright-mul:1.05;--dsu-lg-face:.06}
+${dialogGate},${skinSel}{--dsu-lg-blur-mul:2;--dsu-lg-bright-mul:1.05;--dsu-lg-face:.06}
 /* The dialog face sits on a dimmed dark page: the stock dark surface tint is
    itself gray, so a low-fill pane reads as a flat gray slab under the rim.
    A wider frost (2× the user's blur), a slight backdrop lift and a faint
    white top-face wash give the pane a soft glass read without turning it
    opaque; menus keep their own denser tier above. */
-html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']{--dsu-lg-fill-mul:1.6;--dsu-lg-blur-mul:2.4;--dsu-lg-face:.065;--dsu-lg-bright-mul:1.04;--dsu-lg-fill-floor:58%;/* A menu is a text surface sitting right on page rows. It used to keep a
+${menuGate},${hostMaterialGate}{--dsu-lg-fill-mul:1.6;--dsu-lg-blur-mul:2.4;--dsu-lg-face:.065;--dsu-lg-bright-mul:1.04;--dsu-lg-fill-floor:58%;/* A menu is a text surface sitting right on page rows. It used to keep a
    96% floor and a 3.5px blur, which read as a flat opaque slab with a rim
    (the same symptom the dialog plates had); a bright accent slider behind
    showed through as a blue band. At 58% floor + 2.4× blur (≈12px) + a top
@@ -202,9 +248,9 @@ html[${LG_FLAG}='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*=
    +2% while pressed and 5% of the drag offset, both written by the pointer
    tracker. Anisotropic scaleX/scaleY would need two more variables and is
    left out. */
-html[${LG_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu'],
+${menuGate},
 html[${LG_FLAG}='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']{transition:transform .18s cubic-bezier(.2,.9,.2,1.2);transform:translate(calc(var(--dsu-lg-drag-x, 0px) * .05),calc(var(--dsu-lg-drag-y, 0px) * .05)) scale(calc(1 + var(--dsu-lg-press, 0) * .02))}
-html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] body:not([data-ds-dark-theme]) [role='dialog']{text-shadow:0 1px 0 color-mix(in srgb, var(--dsu-lg-edge) 12%, transparent)}
+html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] body:not([data-ds-dark-theme]) [role='dialog']:not([data-menu-material]){text-shadow:0 1px 0 color-mix(in srgb, var(--dsu-lg-edge) 12%, transparent)}
 html[${LG_FLAG}='1'][data-dsu-lg-dialog='1'] body:not([data-ds-dark-theme]) [${SKIN_ATTR}='1']{text-shadow:0 1px 0 color-mix(in srgb, var(--dsu-lg-edge) 12%, transparent)}
 ${radiusRules}
 ${anchorRule}
@@ -215,19 +261,34 @@ ${rimRule()}
    plates inside an adopted panel turn transparent so the glass face shows. */
 ${skinCancel}
 ${skinFlat}
+${menuMaterialChild}
 /* While a scroll gesture is in flight the dialog drops its refraction lens:
    scrolling turns the backdrop into new damage on every frame, and this is
    the one element whose filter chain (feImage + displacement) is measured per
    frame rather than once. The edge band is not legible while the content
    moves anyway, and the lens comes back ≈220ms after the wheel stops. */
-html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [role='dialog'],
-html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR}='1']{--dsu-lg-lens-gate:blur(0px)}
+${scrolledDialog},${scrolledSkin}{--dsu-lg-lens-gate:blur(0px)}
 /* A menu keeps its backdrop-filter while the page scrolls underneath, and the
    compositor freezes that snapshot until the gesture ends — the pre-scroll
    content (an accent slider) stayed painted inside the card, which reads as the
    page piercing it. The body is ~solid already, so dropping the filter for the
    duration of the gesture costs nothing visible. */
-html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}`
+${scrolledMenu},${scrolledHostMaterial}{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Press glow (the reference kit's GLOW): a soft light blooms at the press
+   point of a control inside an enabled surface. The layer is fixed over the
+   control's rect (clipped to its border radius) and removed when the
+   animation ends (see pressLgGlow). Menu choices take the lighter, wider
+   selection light (GLOW.select). */
+.dsu-lg-glow{position:fixed;pointer-events:none;z-index:2147483000;overflow:hidden;border-radius:var(--dsu-lg-glow-r,12px);mix-blend-mode:screen}
+.dsu-lg-glow i{position:absolute;left:var(--dsu-lg-glow-x,50%);top:var(--dsu-lg-glow-y,50%);width:var(--dsu-lg-glow-d,120px);height:var(--dsu-lg-glow-d,120px);margin:calc(var(--dsu-lg-glow-d,120px) / -2) 0 0 calc(var(--dsu-lg-glow-d,120px) / -2);border-radius:50%;background:radial-gradient(circle closest-side, rgb(255 255 255 / var(--dsu-lg-glow-a,.42)), rgb(255 255 255 / 0) 100%);animation:dsuLgGlow var(--dsu-lg-glow-t,.62s) cubic-bezier(.22,.9,.24,1) both}
+@keyframes dsuLgGlow{0%{opacity:0;scale:.3}18%{opacity:1}42%{opacity:1}100%{opacity:0;scale:1.5}}
+@keyframes dsuLgGlowFade{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+/* Panel entrance (overlay-skin adoption): a one-shot rise, its attribute
+   removed on animationend / timeout (see markSkinEnter). */
+html[${LG_FLAG}='1'] [${SKIN_ATTR}='1'][${SKIN_ENTER_ATTR}='1']{animation:dsuLgRise .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dsuLgRise{from{opacity:0;translate:0 10px;scale:.985;filter:blur(6px)}}
+@keyframes dsuLgRiseFade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){.dsu-lg-glow i{animation-name:dsuLgGlowFade}html[${LG_FLAG}='1'] [${SKIN_ATTR}='1'][${SKIN_ENTER_ATTR}='1']{animation-name:dsuLgRiseFade}}`
 }
 
 const LG_CSS_START = '/* dsu-liquid-glass:start */'
@@ -266,6 +327,7 @@ function ensureLiquidGlassStyle(): void {
     const next = current.slice(0, start) + block + current.slice(end)
     if (next !== current) tag.textContent = next
   }
+  lgStyleReady = true
 }
 
 function hasLiquidGlassStyle(): boolean {
@@ -328,9 +390,28 @@ export function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined)
    * the dialog surface switch is off. Observers keep new mounts covered. */
   if (lg.liquidGlassSurfaceDialog) {
     startOverlaySkin()
-    sweepOverlaySkin(lg)
+    if (!lgSkinPrimed) {
+      lgSkinPrimed = true
+      sweepOverlaySkin(lg)
+    } else {
+      scheduleOverlaySweep()
+    }
   } else {
+    lgSkinPrimed = false
     sweepOverlaySkin(null)
+  }
+  /* Host 0.3 menu-material surfaces outside MenuSurface: adopt once when the
+   * menu switch is on. The observer catches later mounts; marker CSS does the
+   * rest, so numeric slider ticks never need another host sweep. */
+  if (lg.liquidGlassSurfaceMenu) {
+    startHostMaterial()
+    if (!lgHostPrimed) {
+      lgHostPrimed = true
+      sweepHostMaterial(lg)
+    }
+  } else {
+    lgHostPrimed = false
+    stopHostMaterial()
   }
   startLgPointer()
   startLgScroll()
@@ -355,13 +436,53 @@ export function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined)
   } else stopLiquidLens()
 }
 
-/** Preview one field without persisting it (settings panel live drag). */
+/** Preview one field without persisting it (settings panel live drag).
+ * Numeric knobs take a fast path that only writes the CSS variables they
+ * move; the full apply (stylesheet scan, overlay sweep, alpha sync) runs only
+ * for structural changes. */
 export function previewLiquidGlass(field: keyof LiquidGlassConfig, value: unknown): void {
   if (lgState === null) return
-  applyLiquidGlass({
-    ...lgState,
-    [field]: value,
-  } as Partial<CustomThemeConfig>)
+  const next = normalizeLiquidGlass({ ...lgState, [field]: value })
+  const structural = field === 'liquidGlassEnabled' || LG_SURFACE_FIELDS.has(field)
+  if (structural || typeof document === 'undefined') {
+    applyLiquidGlass(next as unknown as Partial<CustomThemeConfig>)
+    return
+  }
+  lgState = next
+  const root = document.documentElement
+  if (!next.liquidGlassEnabled) {
+    disableLiquidGlass()
+    return
+  }
+  if (!lgStyleReady) ensureLiquidGlassStyle()
+  writeLiquidVars(root, next)
+  if (field === 'liquidGlassBase') {
+    const alpha = `${Math.round(liquidGlassSurfaceAlphaOf(next.liquidGlassBase) * 100)}%`
+    if (root.style.getPropertyValue('--dsu-surface-alpha') !== alpha) {
+      root.style.setProperty('--dsu-surface-alpha', alpha)
+    }
+  }
+  /* Refraction knobs rebuild the per-surface filter rasters — coalesced into
+   * one sweep per frame; everything else never touches layout. */
+  if (LG_LENS_FIELDS.has(field)) {
+    if (next.liquidGlassRefractionAmount > 0) {
+      startLiquidLens()
+      if (lgLensPrimed) scheduleLgSweep()
+      else {
+        lgLensPrimed = true
+        sweepLiquidLens(next)
+      }
+    } else stopLiquidLens()
+  }
+}
+
+/** Coalesce overlay-skin sweeps into the next frame. */
+function scheduleOverlaySweep(): void {
+  if (typeof window === 'undefined' || lgSkinRaf !== 0) return
+  lgSkinRaf = window.requestAnimationFrame(() => {
+    lgSkinRaf = 0
+    if (lgState !== null && lgState.liquidGlassSurfaceDialog) sweepOverlaySkin(lgState)
+  })
 }
 
 /** Remove the material and every trace of it. */
@@ -370,8 +491,14 @@ export function disableLiquidGlass(): void {
   const root = document.documentElement
   root.removeAttribute(LG_FLAG)
   root.removeAttribute(LG_SCROLL_FLAG)
+  if (lgSkinRaf !== 0 && typeof window !== 'undefined') window.cancelAnimationFrame(lgSkinRaf)
+  lgSkinRaf = 0
+  lgSkinPrimed = false
+  lgHostPrimed = false
+  lgStyleReady = false
   for (const surface of LG_SURFACES) root.removeAttribute(`data-dsu-lg-${surface.key}`)
   stopOverlaySkin()
+  stopHostMaterial()
   stopLgPointer()
   stopLgScroll()
   stopLiquidLens()
@@ -412,6 +539,14 @@ function scheduleLgSweep(): void {
 /** Per-element generated filter id + last rasterized-map signature. */
 const lgLensIds = new WeakMap<HTMLElement, string>()
 const lgLensSignatures = new WeakMap<HTMLElement, string>()
+/** LRU cache of rasterised displacement maps (data URLs). */
+const lgLensMapCache = new Map<string, string>()
+const LG_LENS_MAP_CACHE_MAX = 12
+
+/** Drop the cached displacement-map rasters (tests; keeps cases isolated). */
+export function clearLensMapCache(): void {
+  lgLensMapCache.clear()
+}
 
 /** The SVG host that carries every generated filter. */
 function liquidLensDefs(): Element {
@@ -446,6 +581,16 @@ function liquidLensDefs(): Element {
 function buildLensMap(width: number, height: number, radius: number, band: number): string {
   const cw = Math.max(2, Math.round(width))
   const ch = Math.max(2, Math.round(height))
+  /* Rasters are pure functions of geometry: keep the last few data URLs so a
+   * dialog reopened at the same size (or several same-sized surfaces) skips
+   * the canvas loop and the PNG encode. */
+  const cacheKey = `${cw}x${ch}:${radius.toFixed(2)}:${band.toFixed(2)}`
+  const cached = lgLensMapCache.get(cacheKey)
+  if (cached !== undefined) {
+    lgLensMapCache.delete(cacheKey)
+    lgLensMapCache.set(cacheKey, cached)
+    return cached
+  }
   const canvas = document.createElement('canvas')
   canvas.width = cw
   canvas.height = ch
@@ -516,7 +661,15 @@ function buildLensMap(width: number, height: number, radius: number, band: numbe
     }
   }
   context.putImageData(raster, 0, 0)
-  return canvas.toDataURL('image/png')
+  const result = canvas.toDataURL('image/png')
+  if (result !== '') {
+    lgLensMapCache.set(cacheKey, result)
+    if (lgLensMapCache.size > LG_LENS_MAP_CACHE_MAX) {
+      const oldest = lgLensMapCache.keys().next().value
+      if (oldest !== undefined) lgLensMapCache.delete(oldest)
+    }
+  }
+  return result
 }
 
 /** (Re)build the refraction filter for one element. */
@@ -734,7 +887,15 @@ const LG_PRESS_SELECTOR = LG_PRESS_SURFACES.flatMap(surface => surface.sel).join
 let lgPointerEl: HTMLElement | null = null
 let lgPointerX = 0
 let lgPointerY = 0
+let lgPointerDX = 0
+let lgPointerDY = 0
+let lgPointerRaf = 0
 let lgPointerBound = false
+
+function cancelLgPointerFrame(): void {
+  if (lgPointerRaf !== 0 && typeof window !== 'undefined') window.cancelAnimationFrame(lgPointerRaf)
+  lgPointerRaf = 0
+}
 
 /** Is this element covered by an enabled press surface? */
 function isPressSurface(el: Element): boolean {
@@ -744,10 +905,85 @@ function isPressSurface(el: Element): boolean {
     && surface.sel.some(sel => el.matches(sel)))
 }
 
+
+// ---------------------------------------------------------------------------
+// Press glow: the reference kit's GLOW, projected through fixed overlays.
+// ---------------------------------------------------------------------------
+
+/** Controls inside an enabled glass surface that take the press light. */
+const LG_GLOW_TARGETS = 'button, a, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="tab"]'
+/** Surfaces whose controls take the light (dialogs include adopted skin panels). */
+const LG_GLOW_SURFACES = LG_SURFACES.filter(surface => surface.key === 'dialog' || surface.key === 'menu' || surface.key === 'composer')
+/** Live glow layers (cleared on disable / teardown). */
+const lgGlowLayers = new Set<HTMLElement>()
+
+function inGlowSurface(el: Element): boolean {
+  const root = document.documentElement
+  if (root.getAttribute(LG_FLAG) !== '1') return false
+  return LG_GLOW_SURFACES.some(surface => {
+    if (root.getAttribute(`data-dsu-lg-${surface.key}`) !== '1') return false
+    if (surface.sel.some(sel => el.closest(sel) !== null)) return true
+    return surface.key === 'dialog' && el.closest(`[${SKIN_ATTR}='1']`) !== null
+  })
+}
+
+function clearLgGlows(): void {
+  for (const layer of lgGlowLayers) layer.remove()
+  lgGlowLayers.clear()
+}
+
+/**
+ * One press → one light: a fixed layer laid over the pressed control's rect
+ * (clipped to its border radius, screen-blended) with a radial disc centred on
+ * the press point; it rises, holds and spreads out, then removes itself.
+ * The layer lives on <body>, so the host's React-owned DOM is never mutated.
+ */
+function pressLgGlow(event: PointerEvent): void {
+  if (lgState === null || typeof document === 'undefined' || typeof window === 'undefined') return
+  if (event.button !== 0 || !(event.target instanceof Element)) return
+  const target = event.target.closest(LG_GLOW_TARGETS)
+  if (!(target instanceof HTMLElement)) return
+  if (target.hasAttribute('disabled') || target.getAttribute('aria-disabled') === 'true') return
+  if (!inGlowSurface(target)) return
+  const rect = target.getBoundingClientRect()
+  if (rect.width < 8 || rect.height < 8) return
+  /* A choice inside an open menu/list takes the lighter, wider selection light. */
+  const select = target.closest('[role="menu"], [role="listbox"]') !== null
+    || target.matches('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]')
+  const radius = getComputedStyle(target).borderTopLeftRadius
+  const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left))
+  const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top))
+  const layer = document.createElement('span')
+  layer.className = 'dsu-lg-glow'
+  layer.setAttribute('aria-hidden', 'true')
+  layer.style.setProperty('--dsu-lg-glow-r', radius !== '' ? radius : '12px')
+  layer.style.setProperty('--dsu-lg-glow-x', `${x}px`)
+  layer.style.setProperty('--dsu-lg-glow-y', `${y}px`)
+  layer.style.setProperty('--dsu-lg-glow-d', `${Math.round(Math.max(rect.width, rect.height) * (select ? 2.6 : 2))}px`)
+  layer.style.setProperty('--dsu-lg-glow-a', select ? '.24' : '.42')
+  layer.style.setProperty('--dsu-lg-glow-t', select ? '.7s' : '.62s')
+  layer.style.setProperty('left', `${rect.left}px`)
+  layer.style.setProperty('top', `${rect.top}px`)
+  layer.style.setProperty('width', `${rect.width}px`)
+  layer.style.setProperty('height', `${rect.height}px`)
+  const ball = document.createElement('i')
+  layer.appendChild(ball)
+  const cleanup = (): void => {
+    lgGlowLayers.delete(layer)
+    layer.remove()
+  }
+  ball.addEventListener('animationend', cleanup, { once: true })
+  /* Fallback: reduced-motion / hidden documents may never dispatch animationend. */
+  window.setTimeout(cleanup, 900)
+  lgGlowLayers.add(layer)
+  document.body.appendChild(layer)
+}
+
 /** Press ended: the CSS transition springs the surface back. */
 function releaseLgPointer(): void {
   const el = lgPointerEl
   lgPointerEl = null
+  cancelLgPointerFrame()
   if (el !== null) {
     el.style.setProperty('--dsu-lg-press', '0')
     el.style.setProperty('--dsu-lg-drag-x', '0px')
@@ -760,10 +996,17 @@ function releaseLgPointer(): void {
 }
 
 function moveLgPointer(event: PointerEvent): void {
-  const el = lgPointerEl
-  if (el === null) return
-  el.style.setProperty('--dsu-lg-drag-x', `${Math.round(event.clientX - lgPointerX)}px`)
-  el.style.setProperty('--dsu-lg-drag-y', `${Math.round(event.clientY - lgPointerY)}px`)
+  if (lgPointerEl === null) return
+  lgPointerDX = Math.round(event.clientX - lgPointerX)
+  lgPointerDY = Math.round(event.clientY - lgPointerY)
+  if (lgPointerRaf !== 0 || typeof window === 'undefined') return
+  lgPointerRaf = window.requestAnimationFrame(() => {
+    lgPointerRaf = 0
+    const el = lgPointerEl
+    if (el === null) return
+    el.style.setProperty('--dsu-lg-drag-x', `${lgPointerDX}px`)
+    el.style.setProperty('--dsu-lg-drag-y', `${lgPointerDY}px`)
+  })
 }
 
 function pressLgPointer(event: PointerEvent): void {
@@ -787,13 +1030,16 @@ function startLgPointer(): void {
   if (lgPointerBound || typeof document === 'undefined') return
   lgPointerBound = true
   document.addEventListener('pointerdown', pressLgPointer, true)
+  document.addEventListener('pointerdown', pressLgGlow, true)
 }
 
 function stopLgPointer(): void {
   if (!lgPointerBound) return
   lgPointerBound = false
   document.removeEventListener('pointerdown', pressLgPointer, true)
+  document.removeEventListener('pointerdown', pressLgGlow, true)
   releaseLgPointer()
+  clearLgGlows()
 }
 
 // ---------------------------------------------------------------------------

@@ -19,14 +19,14 @@ export declare const LG_FLAG = "data-dsu-lg";
 export declare const LG_SURFACES: readonly [{
     readonly key: "dialog";
     readonly field: "liquidGlassSurfaceDialog";
-    readonly sel: readonly ["[role=dialog]"];
+    readonly sel: readonly ["[role=dialog]:not([data-menu-material])"];
     readonly pseudo: true;
     readonly lens: true;
     readonly defaultOn: true;
 }, {
     readonly key: "menu";
     readonly field: "liquidGlassSurfaceMenu";
-    readonly sel: readonly ["[role=menu]"];
+    readonly sel: readonly ["[data-menu-material]", "[role=menu]:not([data-menu-material] *)"];
     readonly pseudo: true;
     readonly lens: false;
     readonly defaultOn: true;

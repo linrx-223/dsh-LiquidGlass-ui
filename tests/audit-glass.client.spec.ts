@@ -4,7 +4,7 @@
  * mapping, generated stylesheet, surface switches, press response and the
  * positioning/radius invariants.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyLiquidGlass, disableLiquidGlass } from '../src/client/liquid-glass/liquid-glass.ts'
 import {
   LG_SURFACES, liquidGlassFillOf, liquidGlassSurfaceAlphaOf, normalizeLiquidGlass,
@@ -172,21 +172,28 @@ describe('single CSS/SVG material', () => {
 
 describe('press / drag response', () => {
   it('writes press and drag variables while a menu is pressed', () => {
-    applyLiquidGlass(enabled)
-    const menu = document.createElement('div')
-    menu.setAttribute('role', 'menu')
-    const item = document.createElement('div')
-    menu.appendChild(item)
-    document.body.appendChild(menu)
-    item.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
-    expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('1')
-    window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 140, clientY: 120 }))
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('40px')
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-y')).toBe('20px')
-    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
-    expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('0')
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('0px')
-    menu.remove()
+    vi.useFakeTimers()
+    try {
+      applyLiquidGlass(enabled)
+      const menu = document.createElement('div')
+      menu.setAttribute('role', 'menu')
+      const item = document.createElement('div')
+      menu.appendChild(item)
+      document.body.appendChild(menu)
+      item.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
+      expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('1')
+      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 140, clientY: 120 }))
+      // Drag offsets are coalesced into one write per frame.
+      vi.advanceTimersByTime(16)
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('40px')
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-y')).toBe('20px')
+      window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+      expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('0')
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('0px')
+      menu.remove()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ships the transform rule gated by the menu / composer attributes', () => {
@@ -231,9 +238,11 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     applyLiquidGlass(enabled)
     const css = styleText()
     expect(css.match(layerRule)?.[1]).toBe(
-      "html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog],"
-      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu],"
-      + "html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']{position:relative}",
+      "html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material]),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card'],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']{position:relative}",
     )
     const unlayered = css.replace(/^@layer\{.*\}$/gm, '')
     expect(unlayered.match(/position:relative/g) ?? []).toHaveLength(1)
@@ -247,8 +256,13 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     const css = styleText().replace(/^@layer\{.*\}$/gm, '')
     const radiusRules = [...css.matchAll(/^([^{]+)\{(border-radius:[^}]*)\}$/gm)]
     expect(radiusRules.map(match => [match[1], match[2]])).toEqual([
-      ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
-      ["html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important'],
+      ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material])", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
+      [
+        "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+        + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+        + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']",
+        'border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important',
+      ],
       ["html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1.17)!important'],
       ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [data-dsu-lg-skin='1']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
     ])

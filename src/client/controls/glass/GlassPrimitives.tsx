@@ -5,12 +5,37 @@
  */
 import {
   forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState,
-  type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes,
+  type ButtonHTMLAttributes, type ChangeEvent, type CSSProperties, type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { MOTION } from './motion.ts'
 import css from './GlassControls.module.css'
+
+/* ── Swap text (GlassSwap) ──────────────────────────────────────────────── */
+
+/**
+ * Text that blurs and clears in letter by letter when it changes in place
+ * (the reference kit's GlassSwap): each character is a span with a 10 ms
+ * staggered `glass-letter` animation (GlassControls.module.css). The first
+ * render is plain text; the swap only plays when the value actually moves.
+ * The animated copy is aria-hidden, with a screen-reader copy beside it.
+ */
+export function GlassSwapText({ text }: { text: string }) {
+  const [shown, setShown] = useState({ text, turn: 0 })
+  if (shown.text !== text) setShown({ text, turn: shown.turn + 1 })
+  if (shown.turn === 0) return <>{text}</>
+  return (
+    <>
+      <span key={shown.turn} aria-hidden="true">
+        {Array.from(text, (char, index) => (
+          <span key={index} data-glass-letter="" style={{ '--glass-c': index } as CSSProperties}>{char}</span>
+        ))}
+      </span>
+      <span className={css.srOnly}>{text}</span>
+    </>
+  )
+}
 
 /* ── Button ─────────────────────────────────────────────────────────────── */
 

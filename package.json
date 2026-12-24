@@ -1,7 +1,7 @@
 {
 	"name": "@linrx-223/dsh-LiquidGlass-ui",
-	"description": "客制化DSH（Custom DSH）: web-surface theming (wallpaper, frosted glass, accent, translucent surfaces), configurable keyboard shortcuts (new conversation / model / thinking effort / composer gestures / usage panel), an app-usage panel, and entrance motion for conversations, the sidebar, and new conversations. Zero shell edits.",
-	"version": "1.41.3",
+	"description": "客制化DSH（Custom DSH）: liquid-glass material with adjustable translucency, accent / font / motion appearance, configurable keyboard shortcuts (new conversation / model / thinking effort / composer gestures / usage panel), an app-usage panel, and entrance motion for conversations, the sidebar, and new conversations. Zero shell edits.",
+	"version": "1.43.0",
 	"publishConfig": {
 		"access": "public"
 	},

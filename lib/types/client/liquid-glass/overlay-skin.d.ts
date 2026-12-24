@@ -37,6 +37,8 @@ export declare const SKIN_ATTR = "data-dsu-lg-skin";
 export declare const SKIN_HOST_ATTR = "data-dsu-lg-skin-host";
 /** Marks adopted panels whose computed position is static (needs an anchor for pseudo layers). */
 export declare const SKIN_POS_ATTR = "data-dsu-lg-skin-pos";
+/** One-shot entrance marker on a freshly adopted panel (removed when the rise ends). */
+export declare const SKIN_ENTER_ATTR = "data-dsu-lg-enter";
 /** Marks an inner opaque plate flattened to transparent so the glass face shows. */
 export declare const FLAT_ATTR = "data-dsu-lg-flat";
 /** Opt-out hook: this element and its subtree keep their own backgrounds. */

@@ -1,10 +1,19 @@
 /**
  * CSS-side members of the reference glass kit (LiquidGlass-Vue, MIT): the
- * tinted-glass button, segmented control, input, card, badge, accordion and
- * toast. The canvas controls (switch / checkbox / slider) live in their own
+ * tinted-glass button, segmented control, input, card, badge and toast. The canvas controls (switch / checkbox / slider) live in their own
  * files; these share the site's tint, rim and spring motion without a lens.
  */
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+/**
+ * Text that blurs and clears in letter by letter when it changes in place
+ * (the reference kit's GlassSwap): each character is a span with a 10 ms
+ * staggered `glass-letter` animation (GlassControls.module.css). The first
+ * render is plain text; the swap only plays when the value actually moves.
+ * The animated copy is aria-hidden, with a screen-reader copy beside it.
+ */
+export declare function GlassSwapText({ text }: {
+    text: string;
+}): import("react").JSX.Element;
 export type GlassButtonVariant = 'default' | 'primary' | 'quiet' | 'ghost' | 'danger';
 export interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: GlassButtonVariant;
@@ -151,20 +160,6 @@ export interface GlassBadgeProps {
 }
 /** A small glass pill (tags such as 当前 / 预览 / 新功能). */
 export declare function GlassBadge({ children, accent, className }: GlassBadgeProps): import("react").JSX.Element;
-export interface GlassAccordionProps {
-    title: ReactNode;
-    children: ReactNode;
-    defaultOpen?: boolean;
-    /** Optional trailing pill (e.g. a status). */
-    badge?: ReactNode;
-    className?: string;
-}
-/**
- * Render a collapsible glass card.
- * @param props - title, body, initial state and optional badge.
- * @returns the accordion.
- */
-export declare function GlassAccordion({ title, children, defaultOpen, badge, className }: GlassAccordionProps): import("react").JSX.Element;
 /** Append one glass toast to the shell (used for copy / save feedback). */
 export declare function showToast(message: string, options?: {
     error?: boolean;

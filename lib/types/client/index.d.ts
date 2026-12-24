@@ -6,8 +6,8 @@
  *   DEFAULTS ← preset (preset: '<id>') ← profile config, then
  *   normalizeConfig() clamps every field and applyConfig() writes the
  *   `--dsu-*` variables the stylesheet consumes. The whole override set is
- *   gated behind `html[data-dsu-active]`; with no wallpaper configured the
- *   theme side is a no-op and the profile stays stock.
+ *   gated behind `html[data-dsu-active]`; a neutral profile leaves the
+ *   document stock.
  *
  * Shortcuts (shortcuts.ts / actions.ts): user-configured keybindings for
  * new-conversation, next-model, and thinking-effort cycling, dispatched over

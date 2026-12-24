@@ -16,7 +16,8 @@
  * internals are touched.
  */
 
-const POLL_MS = 120
+import { pollEvery } from './poll.ts'
+
 const SUCCESS_HOLD_MS = 1100
 
 type SendPhase = 'idle' | 'pending' | 'success' | 'error'
@@ -140,11 +141,11 @@ export function installSendAction(options: SendActionOptions = {}): () => void {
     }
   }
 
-  const timer = setInterval(sync, POLL_MS)
+  const stopPolling = pollEvery(sync)
   sync()
   return () => {
     disposed = true
-    clearInterval(timer)
+    stopPolling()
     for (const button of document.querySelectorAll<HTMLButtonElement>("button[class*='_primary']")) {
       applyPhase(button, 'idle')
     }

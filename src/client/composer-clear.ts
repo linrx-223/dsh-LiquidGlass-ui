@@ -10,8 +10,8 @@
  * exactly like a user deleting the text — no host internals are touched.
  */
 
-/** Poll cadence for the composer draft check (cheap querySelector scan). */
-const POLL_MS = 160
+/** Shared tick (poll.ts) — one timer for every DOM enhancer. */
+import { pollEvery } from './poll.ts'
 
 function labels(): { clear: string } {
   const lang = (document.documentElement.lang || navigator.language || 'zh').toLowerCase()
@@ -158,11 +158,11 @@ export function installComposerClear(): () => void {
       if (!orphan.closest('[data-composer-card]')) orphan.remove()
     }
   }
-  const timer = setInterval(sync, POLL_MS)
+  const stopPolling = pollEvery(sync)
   sync()
   return () => {
     disposed = true
-    clearInterval(timer)
+    stopPolling()
     for (const button of document.querySelectorAll('button[data-dsu-clear]')) button.remove()
   }
 }

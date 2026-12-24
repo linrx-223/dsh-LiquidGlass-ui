@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.41.4
+# DSH LiquidGlass UI · v1.43.0
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -41,12 +41,23 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：液�
 | 插件市场 | 设置页可用；需要可访问的清单源或 GitHub |
 | 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
-### 更新日志 · v1.41.4
+### 更新日志 · v1.43.0
 
 - **外观页重构为三张卡片**：液态玻璃、配色与字体、动效；删除实时预览、一键预设画廊、背景 / 表面 / 质感区块、草稿预览与全屏 F2 预览，所有改动即时生效并自动保存。
 - **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 分叉、材质预设与 13 个参数；只留通透度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围，通透度同时派生玻璃填充与表面不透明度。
 - **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除思考光球与九状态展示、逐区动效开关与开关款式。
 - **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取但不再生效。
+
+- **保留 v1.42.x 的材质与性能修复**：DSH 0.3 宿主菜单材质统一（`MenuSurface` 内层 `.material` 隐藏、宿主 `blur(40px) saturate(150%)` 浮层接管）、按压光斑、GlassSwap 逐字模糊换字、第三方浮层入场 rise、共享 DOM 轮询器与位移图 LRU 缓存；「恢复默认外观」改为两段式点击确认（长按确认按钮随预设删除一并移除）。
+
+### 更新日志 · v1.42.1
+
+- **DSH 0.3 材质统一**：接管 `MenuSurface`（账号菜单、模型/命令/下拉菜单等）并隐藏其内层宿主 `.material`，修复「实心灰面板 + 玻璃外圈」和搜索菜单内层 `role=menu` 重复套壳；自动识别其余使用宿主 `--dsw-specific-menu` + `blur(40px) saturate(150%)` 材质的表面（Todo / 队列 / 目标 / Worktree 停靠卡、时间线 dock、Cordis 面板、日程目录、HoverCard 预览及第三方浮层），统一为插件菜单层玻璃。
+
+### 更新日志 · v1.42.0
+
+- **性能**：材质滑块拖动走快路径——滑杆 tick 只写变化的 CSS 变量，不再同步重扫第三方浮层；浮层 / 透镜扫描按帧合并，位移图 LRU 缓存；保存外观改为单次批量写入；预设比对预计算、实时预览缩略图 memo + containment、`applyConfig` 去重写入与壁纸取色缓存；5 个 DOM 增强器合并为 1 个共享轮询器（后台暂停）；上游 WebGL 引擎同步到 v4.0.3。
+- **同款动效**：按压光斑（弹窗 / 菜单 / 输入区控件按压处亮起柔光，菜单项为轻量选择光）、GlassSwap 逐字模糊换字（玻璃下拉触发器、发送键三态标签）、第三方浮层入场 rise 一次性动画、长按确认（「恢复默认」与删除我的预设需按住约 0.6 秒，提前松手取消；支持键盘按住）。
 
 ### 更新日志 · v1.41.3
 
@@ -378,7 +389,7 @@ config:
 ```bash
 pnpm install
 pnpm build      # tsc 刷新 lib/types 声明 + tsdown 打包 lib/ 产物
-pnpm test       # vitest：261 项测试（24 个测试文件）
+pnpm test       # vitest：280 项测试（26 个测试文件）
 pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏差可能报错）
 ```
 
@@ -425,7 +436,7 @@ dsh-client-ui-custom/
 │       ├── markdown/             # 用户消息 Markdown
 │       ├── marketplace/          # 插件市场
 │       └── motion/               # 动效引擎
-├── tests/                        # 261 项 vitest 测试
+├── tests/                        # 280 项 vitest 测试
 ├── assets/                       # README 截图
 ├── scripts/build.mjs             # tsc + tsdown 构建驱动
 └── tsdown.config.ts              # 自包含打包配置
@@ -471,12 +482,23 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Marketplace | Settings page available; needs a reachable catalog source or GitHub |
 | Motion | On (standard: conversation / sidebar / selection / new conversation / settings) |
 
-### v1.41.4 release notes
+### v1.43.0 release notes
 
 - **Appearance rebuilt as three cards**: Liquid glass, Color & typography, and Motion. Live preview, the one-click preset gallery, the background / surfaces / refinement blocks, the draft-preview model and fullscreen F2 preview are removed; every change applies live and saves automatically.
 - **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL branch, material presets and 13 knobs are gone. What remains is Translucency plus Advanced (blur / refraction / radius / shadow) and five surfaces; translucency drives both the glass fill and the surface opacity.
 - **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; the thinking orb, its nine-state showcase, per-kind toggles and switch styles are removed.
 - **Legacy config**: old appearance / material / motion keys still load but have no effect.
+
+- **v1.42.x material and performance fixes kept**: DSH 0.3 host menu-material unification (`MenuSurface` inner `.material` hidden, host `blur(40px) saturate(150%)` surfaces adopted), press glow, GlassSwap letter-by-letter blur swap, one-shot rise for adopted overlays, the shared DOM poll ticker and the displacement-map LRU cache; "Reset appearance" uses a two-step click confirm (the hold-to-confirm button was removed along with the preset gallery).
+
+### v1.42.1 release notes
+
+- **DSH 0.3 material unification**: `MenuSurface` popovers (account menu, model/command/dropdown menus) now take the plugin's menu-tier glass while their Host inner `.material` layer is hidden — fixing the solid gray slab inside the plugin rim and the double glass applied to a search menu's inner `role=menu`. Other surfaces still painting the Host recipe (`--dsw-specific-menu` + `blur(40px) saturate(150%)`: todo/queue/goal/worktree dock cards, timeline dock, cordis panel, schedule catalog, HoverCard previews and third-party panels) are discovered and unified to the same menu-tier glass.
+
+### v1.42.0 release notes
+
+- **Performance**: dragging a material slider takes a fast path — each tick writes only the changed CSS variables instead of re-sweeping third-party overlays; overlay and lens sweeps coalesce per frame, displacement maps are LRU-cached; saving appearance is one batched scope write; preset matching is precomputed, the live preview thumbnail is memoized with containment, `applyConfig` skips unchanged writes and caches wallpaper accent extraction; the five DOM enhancers share one poll ticker (paused while hidden); the upstream WebGL engine is refreshed to v4.0.3.
+- **Signature motion**: press glow (a soft light blooms at the press point of controls inside dialogs, menus and the composer; menu choices take the lighter selection light), GlassSwap letter-by-letter blur swap (glass select trigger, send-key state labels), one-shot rise entrance for adopted overlay panels, and hold-to-confirm (Reset and the preset remove action require a ~0.6 s hold; releasing early cancels; keyboard hold supported).
 
 ### v1.41.3 release notes
 
@@ -807,7 +829,7 @@ New rows under Settings → General:
 ```bash
 pnpm install
 pnpm build      # tsc refreshes lib/types declarations + tsdown bundles lib/
-pnpm test       # vitest: 261 tests across 24 files
+pnpm test       # vitest: 280 tests across 26 files
 pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era skew)
 ```
 
@@ -854,7 +876,7 @@ dsh-client-ui-custom/
 │       ├── markdown/             # user-message Markdown
 │       ├── marketplace/          # marketplace tab
 │       └── motion/               # motion engine
-├── tests/                        # 261 vitest tests
+├── tests/                        # 280 vitest tests
 ├── assets/                       # README screenshots
 ├── scripts/build.mjs             # tsc + tsdown build driver
 └── tsdown.config.ts              # self-contained bundle config

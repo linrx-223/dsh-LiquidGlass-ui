@@ -6,7 +6,7 @@
  * is behind it, (2) displaces the backdrop along its edge band — the library's
  * `lens(refractionHeight, refractionAmount)`, (3) optionally splits the
  * channels — `chromaticAberration`, (4) carries a 1px additive specular rim
- * (the library's `Highlight`, with the sheen glinting along that rim only),
+ * (the library's `Highlight`),
  * and (5) darkens toward the bottom for thickness — `depthEffect`.
  *
  * The shell keeps its stock dark background: the material never paints a
@@ -24,10 +24,15 @@ import type { CustomThemeConfig } from '../config.ts';
 import { LG_FIELDS, LG_SURFACES, type LiquidGlassConfig } from './fields.ts';
 /** Apply the material to the document. */
 export declare function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined): void;
-/** Preview one field without persisting it (settings panel live drag). */
+/** Preview one field without persisting it (settings panel live drag).
+ * Numeric knobs take a fast path that only writes the CSS variables they
+ * move; the full apply (stylesheet scan, overlay sweep, alpha sync) runs only
+ * for structural changes. */
 export declare function previewLiquidGlass(field: keyof LiquidGlassConfig, value: unknown): void;
 /** Remove the material and every trace of it. */
 export declare function disableLiquidGlass(): void;
 /** Fields owned by the material (re-exported for the settings panel). */
 export { LG_FIELDS, LG_SURFACES };
+/** Drop the cached displacement-map rasters (tests; keeps cases isolated). */
+export declare function clearLensMapCache(): void;
 //# sourceMappingURL=liquid-glass.d.ts.map

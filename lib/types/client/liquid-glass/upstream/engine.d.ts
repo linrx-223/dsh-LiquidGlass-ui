@@ -1,12 +1,77 @@
 export type Rgb = [number, number, number];
 export type Rgba = [number, number, number, number];
 /** One frame of one glass shape. Lengths in CSS px; origin = the canvas's top-left. */
+/**
+ * A frosted face, in place of the kit's own light, rim and shadow (GlassLens.face; its numbers and
+ * their source are in glass-surface.tsx). Lengths in CSS px.
+ */
+export type GlassFace = {
+    dark: boolean;
+    /** The frost is averaged as colour^gamma: over 1 it leans to the lighter detail, under 1 to the darker. */
+    gamma: number;
+    /** The tone of what shows through, on its luma: lift + luma × (gain − curve × luma); then its saturation. */
+    lift: number;
+    gain: number;
+    curve: number;
+    saturation: number;
+    /** How deep the rim bends, and by how much at the very edge (a share of the glass's shorter half). */
+    bezel: number;
+    pull: number;
+    /** The line of light on the rim, the sheen inside it, the dark hairline outside it, and how much of that is left at the top and the bottom. */
+    shine: number;
+    sheen: number;
+    hairline: number;
+    hairlineCap: number;
+    /** The light on the rim comes from the pointer's side while there is one, by this much (0–1); else from straight above. */
+    follow?: number;
+    /**
+     * The light on it is the kit's own, drawn by the same code as on `liquid`,
+     * and none of the face's (`hybrid` on a dark page). The number is how much its own colour would cover
+     * it there (GlassLens.refraction.frost): what the rim mirrors goes by that.
+     */
+    kitLight?: number;
+    /**
+     * Under 1 the face is laid over the lens's own glass, by this much, on the body and not on a blob
+     * melted into it (a control whose surface is coming out of it, GlassPopup). Left out, it is the whole glass.
+     */
+    share?: number;
+    /** With `share`: how far past the body it fades out over a blob melted into it, in CSS px (default 3). */
+    spread?: number;
+    /** Its frost, a gaussian deviation in CSS px (default: `refraction.blur`). 0: what lies behind is sharp. */
+    frost?: number;
+    /** How far the rim parts the colours of what it bends (a share of the bend at the very edge). Left out, not at all. */
+    split?: number;
+    /** A dark layer over what shows through, under the light (0–1). */
+    dim?: number;
+    /** Coloured glass: its colour, and how much of it (it keeps some of the light and dark behind it). */
+    tint?: {
+        color: Rgb;
+        alpha: number;
+    };
+    /** Corners that ease into the edges (a squircle, as Apple's are) in place of circular ones. */
+    squircle?: boolean;
+    shadow: {
+        y: number;
+        sigma: number;
+        alpha: number;
+    };
+};
 export type GlassLens = {
     /** Canvas position inside its positioned parent, and its size. */
     left: number;
     top: number;
     width: number;
     height: number;
+    /**
+     * Room in the canvas that is there for the glass alone, not for its shadow: this much at each
+     * side and at the top (CSS px). The drop shadow fades out before the canvas's edge, so a canvas
+     * that takes more room in one frame (a pull begins: the glass may stretch) would cast more of
+     * it in that frame. With the room named, the shadow ends where it did without it.
+     */
+    room?: {
+        x: number;
+        top: number;
+    };
     /** CSS px per design unit (the shading is designed for a 120-unit-tall lens). */
     unit: number;
     /** Body centre and half size. */
@@ -71,8 +136,8 @@ export type GlassLens = {
             blur: number;
             bendCurve: number;
             bendDepth: number;
-            borderAlpha: number;
-            borderWidth: number;
+            borderAlpha?: number;
+            borderWidth?: number;
             color?: Rgb;
             saturation?: number;
             borderShade?: number;
@@ -91,6 +156,20 @@ export type GlassLens = {
     shadowOffset: number;
     /** `true`: the drop shadow begins right at the glass's edge. Left out, it comes up a little way off the edge, as the kit's buttons cast it. */
     shadowFlush?: boolean;
+    /** The glass has a frosted face (see GlassFace): how it bends, is lit and casts a shadow is then that face's. With `refraction.tab`, the lens is lit to go with such a bar. */
+    face?: GlassFace;
+    /**
+     * Glass with a look of its own in the frame of a frosted Card: the light on its rim, the dark line
+     * outside it and its corners (frameOf in glass-surface.tsx). On a blob with a glass of its own it
+     * is the blob's; on the body it is `body` of it (0–1).
+     */
+    frame?: {
+        shine: number;
+        sheen: number;
+        hairline: number;
+        hairlineCap: number;
+        body: number;
+    };
     /** 0 = flat liquid (no light or shadow), 1 = full glass lighting. */
     strength: number;
     color: Rgb;
@@ -151,6 +230,21 @@ export type GlassLens = {
             shine?: number;
         };
         /**
+         * The lifted lens of a tab bar (GlassTabBar), a capsule that bends its picture its own way
+         * (tabLens in the shader): `back` is the page with the bar on it, bent round the lens and not
+         * magnified; `front` the labels alone, magnified by `zoom` and curled in at the rim. `lift` is
+         * how far it is up (0–1), `size` how much of its size it has. The bend is measured for a lens
+         * 78px tall: `px` is how many CSS px one of its px takes on another (default 1). The other bends are then unused;
+         * the light, the rim and the shadow are the lens's as on any glass.
+         */
+        tab?: {
+            lift: number;
+            size: number;
+            zoom: number;
+            dark: boolean;
+            px?: number;
+        };
+        /**
          * Glass that travels over a page changing under it (a slide's thumb over its track): the
          * painter paints all of it on every frame, and the glass reads only what lies under its body,
          * bent `refract` at most, and as far again as its blur gathers. Only that part of the
@@ -187,11 +281,6 @@ export type GlassLens = {
         inner?: number;
         reflection?: number;
         caustic?: number;
-        /** Coloured bevel highlights (off by default). Angle in radians, before the cursor bends the light. */
-        iridescence?: {
-            intensity: number;
-            angle: number;
-        };
         /** × what the rim of clear glass mirrors of its surroundings [1] (see `reflection` above; 0 = nothing). */
         mirror?: number;
         /** Falloff of the bend from the rim inwards, an exponent [1.6]; × how far in it reaches [1]. */
@@ -286,7 +375,9 @@ export type GlassView = {
      * hears the press and the keys itself: a view only says what it is.
      */
     button?: boolean;
-    /** With `button`: the element a press must land in, when it is not the glass's host. */
+    /** A surface that takes a button's light under a press (GLOW), this much of it (0–1), and is no button otherwise: it does not melt into its neighbours (GlassTabBar's bar). */
+    flash?: number;
+    /** With `button` or `flash`: the element a press must land in, when it is not the glass's host. */
     pressArea?: Element;
     /**
      * `false`: this surface does not take the engine's light around a choice pressed in it (see the
@@ -314,6 +405,8 @@ export type GlassView = {
 export type GlassEngine = {
     add: (view: GlassView) => void;
     remove: (view: GlassView) => void;
+    /** A lens with a `face` or `refraction.tab` is coming: gets its program ready ahead of the first frame that needs it. */
+    prepare: () => void;
     /** Schedule a frame (call after changing state the springs read). */
     wake: () => void;
     /**
@@ -375,6 +468,8 @@ export declare function stepSpring(s: Spring, target: number, { omega, zeta }: {
  *   every surface (a menu, a submenu, a card with rows); the lists of a Select, a Dropdown Menu
  *   and a Popover bring the same light themselves (theirs leaves with the surface) and say
  *   `choices: false`.
+ * - A surface pressed as one control takes a share of a button's GLOW too, and says how much (`flash`): the bar of
+ *   a GlassTabBar, whose tabs have no glass of their own.
  * - A button takes LIGHT too, beneath its GLOW. No light follows the pointer, and a pointer that
  *   only rests on the glass lights nothing.
  * - A button that swells by itself at the end of something (GlassLayer's `pulse`: an action that
@@ -881,7 +976,7 @@ export declare const MORPH: {
  * size. Closing, every spring runs back as one: the shape shrinks into the control, box to box.
  * A close that is interrupted carries on from where it is, at the speed it has. It takes no light
  * from a press (GLOW is not used here). Used by GlassPopup with `opening: 'grow'`
- * (`glass-popup.tsx`). The opening is the context menu of iOS 26, measured frame by frame on a
+ * (`glass-popup.tsx`). The opening is a native context menu's, measured frame by frame on a
  * screen recording (the box of the glass, its corners and the size of the content on every frame
  * of five openings) and played over this menu's own time; the springs below are the fits. The
  * growing shape itself, and what lies on it, came with Glass HQ's liquid-glass 0.0.2 (MIT,
