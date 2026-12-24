@@ -48,6 +48,7 @@ DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻
 - **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除逐区动效开关、开关款式与思考光球展示。
 - **保留 v1.42.x 的材质与性能修复**：DSH 0.3 宿主菜单材质统一、按压光斑、GlassSwap 逐字模糊换字、第三方浮层入场 rise、共享 DOM 轮询器、位移图 LRU 缓存与外观滑杆预览快路径；「恢复默认外观」改为两段式点击确认。
 - **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取，但不再产生效果。
+- **升级提示**：本插件早期包名为 `@linrx-223/dsh-messy-ui`。若 profile 里仍装着旧包名，请先卸载旧插件再安装 `@linrx-223/dsh-LiquidGlass-ui` 并重启 DSH，否则插件市场更新时会同时留下新旧两个包（两张插件卡片、两条 `ui-custom` 配置与重复 loader name 警告）。
 
 #### v1.42.1
 
@@ -96,6 +97,8 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 然后重启 `dsh web`。产物（`lib/`）随仓库分发，安装时无需构建。
 
 > 若安装报 `pnpm: Command failed ... git ls-remote`，多为网络到 GitHub 不稳定，重试或配置代理即可；若提示需要 `allowBuilds`，按提示把对应键加入 `~/.dsh/profiles/web/pnpm-workspace.yaml` 后重跑安装命令。
+
+> **从旧包名升级**：本插件早期以 `@linrx-223/dsh-messy-ui` 发布。若你的 profile 里仍装着这个旧包，请先在「插件」页卸载它（或从 `package.json` 与 `cordis.patch.yml` 中移除旧条目），再安装 `@linrx-223/dsh-LiquidGlass-ui` 并重启 DSH。否则插件市场更新时会同时留下新旧两个包，出现两张插件卡片、两条 `ui-custom` 配置和重复 loader name 警告。
 
 ---
 
@@ -485,6 +488,7 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 - **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; per-kind toggles, switch styles and the thinking-orb showcase are removed.
 - **v1.42.x material and performance fixes kept**: DSH 0.3 host menu-material unification, press glow, GlassSwap letter-by-letter blur swap, one-shot rise for adopted overlays, the shared DOM poll ticker, the displacement-map LRU cache and the appearance-slider preview fast path; "Reset appearance" uses a two-step click confirm.
 - **Legacy config**: old appearance / material / motion keys still load but have no effect.
+- **Upgrade note**: the plugin was previously published as `@linrx-223/dsh-messy-ui`. If your profile still has that old package, uninstall it before installing `@linrx-223/dsh-LiquidGlass-ui` and restart DSH; otherwise a marketplace update leaves both packages behind (two plugin cards, two `ui-custom` entries and a duplicate-loader-name warning).
 
 #### v1.42.1
 
@@ -533,6 +537,8 @@ Option B: manually add a browser-roster row to your web profile's patch layer �
 Then restart `dsh web`. The artifacts (`lib/`) ship in the repository, so installs never need to build.
 
 > If the install fails with `pnpm: Command failed ... git ls-remote`, that is usually flaky connectivity to GitHub — retry or configure a proxy. If it asks for `allowBuilds`, add the key it prints to `~/.dsh/profiles/web/pnpm-workspace.yaml` and re-run the install command.
+
+> **Upgrading from the old package name**: this plugin was previously published as `@linrx-223/dsh-messy-ui`. If your profile still has that old package installed, uninstall it first on the Plugins page (or remove its entries from `package.json` and `cordis.patch.yml`), then install `@linrx-223/dsh-LiquidGlass-ui` and restart DSH. Otherwise a marketplace update leaves both the old and the new package behind — two plugin cards, two `ui-custom` entries and a duplicate-loader-name warning.
 
 ---
 
