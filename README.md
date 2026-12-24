@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.43.1
+# DSH LiquidGlass UI · v1.43.2
 
 DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻璃」材质，强调色、字体与动效即时生效，附带同源玻璃控件、可自定义快捷键、用量统计、历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
@@ -40,6 +40,10 @@ DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻
 | 动效 | 开启（标准档：对话 / 侧栏 / 选中框 / 新建对话 / 设置面板） |
 
 ### 更新日志
+
+#### v1.43.2
+
+- **修复点击时背景模糊消失**：按压光斑（`.dsu-lg-glow`）原先在 `<body>` 上用 `mix-blend-mode: screen` 叠加；Chromium 152 下这层混合层会让同屏弹窗的 `backdrop-filter` 失效，于是每次点击玻璃表面内的按钮（设置导航、菜单项等），光斑存在的约 0.6 秒里背景会突然变清晰。光斑改为普通透明叠加的白色径向渐变，视觉不变，模糊全程保持。
 
 #### v1.43.1
 
@@ -484,6 +488,10 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Motion | On (standard: conversation / sidebar / selection / new conversation / settings) |
 
 ### Release notes
+
+#### v1.43.2
+
+- **Fix background blur vanishing on press**: the press glow (`.dsu-lg-glow`) used a `mix-blend-mode: screen` layer on `<body>`; on Chromium 152 that blend layer drops the `backdrop-filter` of every dialog on screen, so each click on a control inside a glass surface (settings nav, menu items, …) flattened the background sharp for the ~0.6s the glow lived. The glow is now a plain alpha white radial gradient — same look, and the blur stays up throughout.
 
 #### v1.43.1
 

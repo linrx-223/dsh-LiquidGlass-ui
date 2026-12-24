@@ -266,6 +266,12 @@ describe('CSS hooks', () => {
     expect(material).toContain("html[data-dsu-lg='1'] [data-dsu-lg-skin='1'][data-dsu-lg-enter='1']{animation:dsuLgRise")
     expect(material).toContain('data-dsu-lg-enter')
     expect(material).toContain('dsuLgGlowFade')
+    // A screen-blended glow layer on <body> makes Chromium drop the dialog's
+    // backdrop-filter for as long as it lives; the glow must stay plain alpha.
+    const glowRule = /\.dsu-lg-glow\{([^}]*)\}/.exec(material)?.[1] ?? ''
+    expect(glowRule).not.toBe('')
+    expect(glowRule).not.toContain('mix-blend-mode')
+    expect(glowRule).toContain('z-index:2147483000')
     const controls = readSource('controls/glass/GlassControls.module.css')
     expect(controls).toContain('[data-glass-letter]')
     expect(controls).toContain('@keyframes dsuGlassLetter')
