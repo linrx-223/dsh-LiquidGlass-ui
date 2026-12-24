@@ -100,8 +100,7 @@ describe('rim — Highlight(width 0.5dp, White α0.5, BlendMode.Plus, angle 45°
     applyLiquidGlass(enabled)
     const css = styleText()
     const surfaces: readonly [string, string][] = [
-      ["[data-dsu-lg-dialog='1'] [role=dialog]", '1'],
-      ["[data-dsu-lg-menu='1'] [role=menu]", '.67'],
+      ["[data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material])", '1'],
       ["[data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']", '1.17'],
     ]
     for (const [selector, factor] of surfaces) {
@@ -109,6 +108,11 @@ describe('rim — Highlight(width 0.5dp, White α0.5, BlendMode.Plus, angle 45°
       // The radius rule itself is untouched: same factor, still !important.
       expect(css).toContain(`html[data-dsu-lg='1']${selector}{border-radius:calc(var(--dsu-lg-radius, 24px) * ${factor})!important}`)
     }
+    const menuSelector = "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']"
+    expect(css).toContain(`${menuSelector}{--dsu-lg-r:calc(var(--dsu-lg-radius, 24px) * .67)}`)
+    expect(css).toContain(`${menuSelector}{border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important}`)
     // One corner box per layer, each stretched to the surface's own radius.
     expect(css.split('var(--dsu-lg-r, 24px) var(--dsu-lg-r, 24px) no-repeat').length - 1).toBe(4)
   })

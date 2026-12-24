@@ -151,6 +151,26 @@ describe('adoption sweep — wrapper/mask resolution and flattening', () => {
     expect(plate.getAttribute(FLAT_ATTR)).toBe('1')
   })
 
+  it('skips MenuSurface popovers that carry role=dialog (menu tier owns them)', () => {
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true })
+    gate()
+
+    const menuSurface = document.createElement('div')
+    menuSurface.setAttribute('data-menu-material', 'translucent')
+    menuSurface.setAttribute('role', 'dialog')
+    menuSurface.style.background = '#1c1e24'
+    menuSurface.style.borderRadius = '16px'
+    place(menuSurface, 300, 200, 320, 220)
+    document.body.append(menuSurface)
+
+    sweepOverlaySkin(enabled)
+
+    expect(menuSurface.hasAttribute(SKIN_ATTR)).toBe(false)
+    expect(menuSurface.hasAttribute(SKIN_HOST_ATTR)).toBe(false)
+    expect(menuSurface.hasAttribute(FLAT_ATTR)).toBe(false)
+  })
+
   it('cleans every adoption attribute on stop and when the dialog switch is off', () => {
     Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true })

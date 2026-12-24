@@ -338,6 +338,10 @@ export function sweepOverlaySkin(lg?: LiquidGlassConfig | null): void {
   const hosts = new Set<HTMLElement>()
   for (const node of document.querySelectorAll(SKIN_CANDIDATE_SELECTOR)) {
     if (!(node instanceof HTMLElement)) continue
+    // DSH 0.3 MenuSurface popovers can carry role=dialog (approval warnings,
+    // subagent panels). They are menu surfaces handled by the material sheet's
+    // menu tier, not dialog overlays to skin and flatten.
+    if (node.closest('[data-menu-material]') !== null) continue
     const panel = resolveOverlayPanel(node)
     if (panel === null) continue
     chosen.add(panel)

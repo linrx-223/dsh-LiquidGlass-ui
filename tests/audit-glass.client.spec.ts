@@ -202,7 +202,7 @@ describe('G13 / G15 / G16 — no grain, one rim, light-theme text shadow', () =>
     // One grouped rim rule, plus the sidebar's material layer (fields.ts `layer`).
     expect(css.match(/::before\{/g)?.length ?? 0).toBe(2)
     expect(css).toMatch(/\[class\*='_sidebarCol'\]::before\{/)
-    expect(css).toContain(":not([data-ds-dark-theme]) [role='dialog']{text-shadow")
+    expect(css).toContain(":not([data-ds-dark-theme]) [role='dialog']:not([data-menu-material]){text-shadow")
   })
 })
 
@@ -242,9 +242,11 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     const css = styleText()
     // Every pseudo surface, gated, and nothing but the anchor in the layer.
     expect(css.match(layerRule)?.[1]).toBe(
-      "html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog],"
-      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu],"
-      + "html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']{position:relative}",
+      "html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material]),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+      + "html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card'],"
+      + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']{position:relative}",
     )
     // Unlayered, that rule outranked the host's `.rezYhW_menu { position: fixed }`
     // and dropped the sub-agent popover into normal flow at the end of <body>.
@@ -264,8 +266,13 @@ describe('positioning — a surface is only boxed where the Host gives it no pos
     const css = styleText().replace(/^@layer\{.*\}$/gm, '')
     const radiusRules = [...css.matchAll(/^([^{]+)\{(border-radius:[^}]*)\}$/gm)]
     expect(radiusRules.map(match => [match[1], match[2]])).toEqual([
-      ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
-      ["html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]", 'border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important'],
+      ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [role=dialog]:not([data-menu-material])", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
+      [
+        "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-menu-material],"
+        + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [role=menu]:not([data-menu-material] *),"
+        + "html[data-dsu-lg='1'][data-dsu-lg-menu='1'] [data-dsu-lg-host-material='1']",
+        'border-radius:calc(var(--dsu-lg-radius, 24px) * .67)!important',
+      ],
       ["html[data-dsu-lg='1'][data-dsu-lg-composer='1'] [class*='_composerSeat'] [class*='_card']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1.17)!important'],
       ["html[data-dsu-lg='1'][data-dsu-lg-dialog='1'] [data-dsu-lg-skin='1']", 'border-radius:calc(var(--dsu-lg-radius, 24px) * 1)!important'],
     ])

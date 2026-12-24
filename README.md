@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.42.0
+# DSH LiquidGlass UI · v1.42.1
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -42,6 +42,10 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 | 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
 ![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+
+### 更新日志 · v1.42.1
+
+- **DSH 0.3 材质统一**：接管 `MenuSurface`（账号菜单、模型/命令/下拉菜单等）并隐藏其内层宿主 `.material`，修复「实心灰面板 + 玻璃外圈」和搜索菜单内层 `role=menu` 重复套壳；自动识别其余使用宿主 `--dsw-specific-menu` + `blur(40px) saturate(150%)` 材质的表面（Todo / 队列 / 目标 / Worktree 停靠卡、时间线 dock、Cordis 面板、日程目录、HoverCard 预览及第三方浮层），统一为插件菜单层玻璃。
 
 ### 更新日志 · v1.42.0
 
@@ -592,6 +596,10 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Motion | On (conversation / sidebar / selection / new conversation / settings) |
 
 ![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
+
+### v1.42.1 release notes
+
+- **DSH 0.3 material unification**: `MenuSurface` popovers (account menu, model/command/dropdown menus) now take the plugin's menu-tier glass while their Host inner `.material` layer is hidden — fixing the solid gray slab inside the plugin rim and the double glass applied to a search menu's inner `role=menu`. Other surfaces still painting the Host recipe (`--dsw-specific-menu` + `blur(40px) saturate(150%)`: todo/queue/goal/worktree dock cards, timeline dock, cordis panel, schedule catalog, HoverCard previews and third-party panels) are discovered and unified to the same menu-tier glass.
 
 ### v1.42.0 release notes
 
