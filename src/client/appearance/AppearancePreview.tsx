@@ -3,7 +3,7 @@
  * 缩略图共用同一套绘制模型（见 preset-preview.ts），所以两者与真实界面只会是同一
  * 种明暗与色相。 */
 
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { CustomThemeConfig } from '../config.ts'
 import { GLASS_LEVELS } from '../config.ts'
 import { cssSupports, previewMaterialOf, themePreviewVars } from '../preset-preview.ts'
@@ -21,8 +21,23 @@ const cleanString = (value: string | undefined, fallback: string): string =>
 const toNumber = (value: number | undefined, fallback: number): number =>
   typeof value === 'number' ? value : fallback
 
+/** The draft fields the mini mock actually paints (see themePreviewVars and
+ * the component body): material knobs, code opacity, focus glow, custom CSS
+ * and vars must not re-render it. */
+const PREVIEW_FIELDS = [
+  'accent', 'darkAccent', 'wallpaper', 'gradient', 'cornerRadius', 'surfaceShadow', 'wallpaperTone', 'darkScrim',
+  'surfaceOpacity', 'darkSurfaceOpacity', 'sidebarOpacity', 'chatSurfaceOpacity', 'inputOpacity',
+  'fontFamily', 'codeFontFamily', 'fontScale', 'glass', 'wallpaperBlur', 'vignette', 'scrollbarAccent',
+  'liquidGlassEnabled', 'liquidGlassBase',
+] as const
+
+interface AppearancePreviewProps {
+  config: CustomThemeConfig
+  badgeLabel: string
+}
+
 /** Mini interface mock reflecting the staged draft. */
-export function AppearancePreview({ config, badgeLabel }: { config: CustomThemeConfig; badgeLabel: string }) {
+function AppearancePreviewImpl({ config, badgeLabel }: AppearancePreviewProps) {
   const fontFamily = cleanString(config.fontFamily, '')
   const codeFont = cleanString(config.codeFontFamily, '')
   const scale = toNumber(config.fontScale, 1)
@@ -79,3 +94,10 @@ export function AppearancePreview({ config, badgeLabel }: { config: CustomThemeC
     </div>
   )
 }
+
+/** Memoized over only the fields the mock paints, so dragging a slider in a
+ * section the preview ignores (material, opacity, refine) does not re-render
+ * the whole thumbnail subtree on every tick. */
+export const AppearancePreview = memo(AppearancePreviewImpl, (previous, next) =>
+  previous.badgeLabel === next.badgeLabel
+  && PREVIEW_FIELDS.every(field => previous.config[field] === next.config[field]))

@@ -16,7 +16,8 @@
  * see an ordinary user change.
  */
 
-const POLL_MS = 180
+/** Shared tick (poll.ts) — one timer for every DOM enhancer. */
+import { pollEvery } from '../poll.ts'
 
 interface OptionRow {
   value: string
@@ -347,6 +348,26 @@ function onTriggerKey(inst: SelectInstance, event: KeyboardEvent): void {
   }
 }
 
+/** Write the trigger text. The first fill is plain; a later change swaps in
+ * letter spans so the GlassSwap blur entrance (data-glass-letter) plays. */
+function setSelectText(el: HTMLElement, text: string): void {
+  if (el.textContent === text) return
+  if (text === '' || el.dataset.dsuGselTextReady !== '1') {
+    el.dataset.dsuGselTextReady = '1'
+    el.textContent = text
+    return
+  }
+  const fragment = document.createDocumentFragment()
+  Array.from(text).forEach((char, index) => {
+    const span = document.createElement('span')
+    span.setAttribute('data-glass-letter', '')
+    span.style.setProperty('--glass-c', String(index))
+    span.textContent = char
+    fragment.appendChild(span)
+  })
+  el.replaceChildren(fragment)
+}
+
 function syncText(inst: SelectInstance): void {
   const { select, trigger, textEl } = inst
   inst.rows = selectOptions(select)
@@ -355,7 +376,7 @@ function syncText(inst: SelectInstance): void {
   const current = index >= 0 ? inst.rows[index] : undefined
   const empty = current === undefined || (current.value === '' && placeholder !== '' && current.label === placeholder)
   const text = empty ? placeholder : (current?.label ?? '')
-  if (textEl.textContent !== text) textEl.textContent = text
+  setSelectText(textEl, text)
   const isPlaceholder = empty ? '1' : '0'
   if (textEl.getAttribute('data-placeholder') !== isPlaceholder) textEl.setAttribute('data-placeholder', isPlaceholder)
   if (trigger.getAttribute('aria-label') !== inst.ariaLabel) trigger.setAttribute('aria-label', inst.ariaLabel)
@@ -492,13 +513,13 @@ export function installGlassSelect(options: GlassSelectOptions = {}): () => void
     }
   }
 
-  const timer = setInterval(sync, POLL_MS)
+  const stopPolling = pollEvery(sync)
   if (document.readyState === 'complete') sync()
   else if (typeof window !== 'undefined') window.addEventListener('load', sync, { once: true })
 
   return () => {
     disposed = true
-    clearInterval(timer)
+    stopPolling()
     if (typeof window !== 'undefined') window.removeEventListener('load', sync)
     closePopup(false)
     for (const inst of instances.values()) destroy(inst)

@@ -96,6 +96,18 @@ const isNeutralConfig = (config: CustomThemeConfig): boolean =>
   && Object.keys(config.customVars).length === 0
   && config.liquidGlassEnabled === DEFAULTS.liquidGlassEnabled
 
+/** Wallpaper accent extraction memo: the same URL decodes and samples once,
+ * not on every applyConfig tick (the appearance preview applies per edit). */
+const accentCache = new Map<string, Promise<string | null>>()
+function cachedWallpaperAccent(url: string): Promise<string | null> {
+  let pending = accentCache.get(url)
+  if (pending === undefined) {
+    pending = extractWallpaperAccent(url)
+    accentCache.set(url, pending)
+  }
+  return pending
+}
+
 /**
  * Apply the normalized config to the document.
  * @param config - normalized config from normalizeConfig().
@@ -111,9 +123,18 @@ export function applyConfig(config: CustomThemeConfig): void {
   }
   root.setAttribute('data-dsu-active', '1')
 
-  const set = (name: string, value: string): void => root.style.setProperty(name, value)
+  /* Skip property writes whose value is already on the root: one changed knob
+   * used to re-write ~20 variables and invalidate style for all of them. */
+  const set = (name: string, value: string): void => {
+    if (root.style.getPropertyValue(name) === value) return
+    root.style.setProperty(name, value)
+  }
+  const remove = (name: string): void => {
+    if (root.style.getPropertyValue(name) === '') return
+    root.style.removeProperty(name)
+  }
   const wallpaper = cleanString(config.wallpaper, '')
-  if (wallpaper === '') root.style.removeProperty('--dsu-wallpaper')
+  if (wallpaper === '') remove('--dsu-wallpaper')
   else set('--dsu-wallpaper', `url("${escapeUrl(wallpaper)}")`)
   set('--dsu-blur', `${clampNumber(config.wallpaperBlur, 0, 60, 14)}px`)
   set('--dsu-saturate', String(GLASS_LEVELS[config.glass]?.saturate ?? 1.25))
@@ -128,14 +149,14 @@ export function applyConfig(config: CustomThemeConfig): void {
   set('--dsu-gradient', config.gradient !== '' ? config.gradient : 'none')
   const font = cleanString(config.fontFamily, '')
   if (font !== '') set('--dsu-font', font)
-  else root.style.removeProperty('--dsu-font')
+  else remove('--dsu-font')
   const codeFont = cleanString(config.codeFontFamily, '')
   if (codeFont !== '') set('--dsu-code-font', codeFont)
-  else root.style.removeProperty('--dsu-code-font')
+  else remove('--dsu-code-font')
   // Whole-UI font scale: only written when it differs from 1 (the stylesheet
   // falls back to zoom: 1 = stock size).
   if (config.fontScale !== 1) set('--dsu-font-scale', `${clampNumber(config.fontScale, 0.9, 1.1, 1)}`)
-  else root.style.removeProperty('--dsu-font-scale')
+  else remove('--dsu-font-scale')
   set('--dsu-scrollbar', config.scrollbarAccent ? '1' : '0')
   set('--dsu-vignette', config.vignette ? '1' : '0')
 
@@ -143,29 +164,29 @@ export function applyConfig(config: CustomThemeConfig): void {
   // value; 'inherit' / '' removes the property so the stylesheet falls back to
   // the stock look (the plugin changes nothing out of the box).
   if (config.cornerRadius !== 'inherit') set('--dsu-radius', `${CORNER_RADIUS_PX[config.cornerRadius] ?? 10}px`)
-  else root.style.removeProperty('--dsu-radius')
+  else remove('--dsu-radius')
   if (config.surfaceShadow !== 'inherit') set('--dsu-shadow', SURFACE_SHADOW_CSS[config.surfaceShadow] ?? 'none')
-  else root.style.removeProperty('--dsu-shadow')
+  else remove('--dsu-shadow')
   set('--dsu-focus-glow', config.focusGlow === 'on' ? '1' : '0')
   if (config.wallpaperTone !== 'inherit') set('--dsu-tone', WALLPAPER_TONE_CSS[config.wallpaperTone] ?? 'none')
-  else root.style.removeProperty('--dsu-tone')
+  else remove('--dsu-tone')
   const darkAccent = cleanString(config.darkAccent, '')
   if (darkAccent !== '') set('--dsu-dark-accent', darkAccent)
-  else root.style.removeProperty('--dsu-dark-accent')
+  else remove('--dsu-dark-accent')
 
   // autoAccent: derive the accent from the wallpaper (fire-and-forget; the
   // stylesheet's ramp reads --dsu-accent, so one property updates everything).
   // No wallpaper → nothing to sample, keep the explicit accent.
   if (config.autoAccent && wallpaper !== '') {
-    void extractWallpaperAccent(wallpaper).then((color) => {
-      if (color !== null) root.style.setProperty('--dsu-accent', color)
+    void cachedWallpaperAccent(wallpaper).then((color) => {
+      if (color !== null) set('--dsu-accent', color)
     })
   }
 
   // customVars: write each entry ('' removes the property).
   for (const [key, value] of Object.entries(config.customVars)) {
-    if (value === '') root.style.removeProperty(key)
-    else root.style.setProperty(key, value)
+    if (value === '') remove(key)
+    else set(key, value)
   }
 
   // Liquid glass owns the selected surfaces' material; it is applied last so

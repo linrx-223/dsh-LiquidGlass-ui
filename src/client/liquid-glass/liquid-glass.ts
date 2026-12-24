@@ -27,7 +27,7 @@ import {
   type LiquidGlassConfig, type LiquidGlassSurface,
 } from './fields.ts'
 import {
-  FLAT_ATTR, SKIN_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR,
+  FLAT_ATTR, SKIN_ATTR, SKIN_ENTER_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR,
   startOverlaySkin, stopOverlaySkin, sweepOverlaySkin,
 } from './overlay-skin.ts'
 import { stopWebglGlass, syncWebglGlass } from './webgl-layer.ts'
@@ -271,8 +271,22 @@ html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-dialog='1'] [${SKIN_ATTR
    duration of the gesture costs nothing visible. */
 html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[${LG_FLAG}='1'][${LG_SCROLL_FLAG}='1'][data-dsu-lg-menu='1'] [role='menu']::after{animation-play-state:paused!important}
+/* Press glow (the reference kit's GLOW): a soft light blooms at the press
+   point of a control inside an enabled surface. The layer is fixed over the
+   control's rect (clipped to its border radius) and removed when the
+   animation ends (see pressLgGlow). Menu choices take the lighter, wider
+   selection light (GLOW.select). */
+.dsu-lg-glow{position:fixed;pointer-events:none;z-index:2147483000;overflow:hidden;border-radius:var(--dsu-lg-glow-r,12px);mix-blend-mode:screen}
+.dsu-lg-glow i{position:absolute;left:var(--dsu-lg-glow-x,50%);top:var(--dsu-lg-glow-y,50%);width:var(--dsu-lg-glow-d,120px);height:var(--dsu-lg-glow-d,120px);margin:calc(var(--dsu-lg-glow-d,120px) / -2) 0 0 calc(var(--dsu-lg-glow-d,120px) / -2);border-radius:50%;background:radial-gradient(circle closest-side, rgb(255 255 255 / var(--dsu-lg-glow-a,.42)), rgb(255 255 255 / 0) 100%);animation:dsuLgGlow var(--dsu-lg-glow-t,.62s) cubic-bezier(.22,.9,.24,1) both}
+@keyframes dsuLgGlow{0%{opacity:0;scale:.3}18%{opacity:1}42%{opacity:1}100%{opacity:0;scale:1.5}}
+@keyframes dsuLgGlowFade{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+/* Panel entrance (overlay-skin adoption): a one-shot rise, its attribute
+   removed on animationend / timeout (see markSkinEnter). */
+html[${LG_FLAG}='1'] [${SKIN_ATTR}='1'][${SKIN_ENTER_ATTR}='1']{animation:dsuLgRise .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dsuLgRise{from{opacity:0;translate:0 10px;scale:.985;filter:blur(6px)}}
+@keyframes dsuLgRiseFade{from{opacity:0}}
 @keyframes dsuLgSheen{from{background-position:0% 0%,100% 100%}to{background-position:18% 6%,82% 94%}}
-@media (prefers-reduced-motion: reduce){${pseudoAfter}{animation:none}}`
+@media (prefers-reduced-motion: reduce){${pseudoAfter}{animation:none}.dsu-lg-glow i{animation-name:dsuLgGlowFade}html[${LG_FLAG}='1'] [${SKIN_ATTR}='1'][${SKIN_ENTER_ATTR}='1']{animation-name:dsuLgRiseFade}}`
 }
 
 const LG_CSS_START = '/* dsu-liquid-glass:start */'
@@ -283,6 +297,22 @@ const LG_HOST_STYLE = 'style[data-plugin-css$="/custom.module.css"]'
  * table, yet every settings-slider tick used to rebuild the whole ~6KB string. */
 let lgCssCache: string | null = null
 const materialCss = (): string => (lgCssCache ??= liquidGlassCss())
+
+/** The material block is known to be in a style tag (set by ensure, cleared
+ * when the material is disabled; sweep still re-checks after host rebuilds). */
+let lgStyleReady = false
+
+/** Whether the overlay skin had its first synchronous sweep; later applies
+ * coalesce into one sweep per frame (lgSkinRaf). */
+let lgSkinPrimed = false
+let lgSkinRaf = 0
+
+/** Material knobs that change the lens raster: they need a filter rebuild.
+ * The rest of the numeric knobs only move CSS custom properties. */
+const LG_LENS_FIELDS = new Set<keyof LiquidGlassConfig>([
+  'liquidGlassRefractionHeight', 'liquidGlassRefractionAmount', 'liquidGlassDispersion', 'liquidGlassDepth',
+])
+const LG_SURFACE_FIELDS = new Set<keyof LiquidGlassConfig>(LG_SURFACES.map(surface => surface.field))
 
 /** Append the material rules to the style tag the host already manages.
  * A standalone <style> is periodically swept away by the host, so the rules
@@ -311,6 +341,7 @@ function ensureLiquidGlassStyle(): void {
     const next = current.slice(0, start) + block + current.slice(end)
     if (next !== current) tag.textContent = next
   }
+  lgStyleReady = true
 }
 
 function hasLiquidGlassStyle(): boolean {
@@ -383,12 +414,21 @@ export function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined)
     }
   }
   writeLiquidVars(root, lg)
-  /* Third-party overlay panels: discover/adopt on every apply, clean up when
-   * the dialog surface switch is off. Observers keep new mounts covered. */
+  /* Third-party overlay panels: discover/adopt. The first sweep runs
+   * synchronously (a panel must be skinned in its entrance frame); every
+   * later apply — e.g. one per slider tick — is coalesced into one sweep per
+   * frame, because a sweep reads layout and computed style for every
+   * candidate and plate. */
   if (lg.liquidGlassSurfaceDialog) {
     startOverlaySkin()
-    sweepOverlaySkin(lg)
+    if (!lgSkinPrimed) {
+      lgSkinPrimed = true
+      sweepOverlaySkin(lg)
+    } else {
+      scheduleOverlaySweep()
+    }
   } else {
+    lgSkinPrimed = false
     sweepOverlaySkin(null)
   }
   startLgPointer()
@@ -431,13 +471,65 @@ export function applyLiquidGlass(config: Partial<CustomThemeConfig> | undefined)
   } else stopLiquidLens()
 }
 
-/** Preview one field without persisting it (settings panel live drag). */
+/** Preview one field without persisting it (settings panel live drag).
+ * Numeric knobs take a fast path that only writes the CSS variables they
+ * move; the full apply (stylesheet scan, overlay sweep, alpha/WebGL sync)
+ * runs only for structural changes or on the WebGL glass level. */
 export function previewLiquidGlass(field: keyof LiquidGlassConfig, value: unknown): void {
   if (lgState === null) return
-  applyLiquidGlass({
-    ...lgState,
-    [field]: value,
-  } as Partial<CustomThemeConfig>)
+  const next = normalizeLiquidGlass({ ...lgState, [field]: value })
+  const structural = field === 'liquidGlassEnabled' || LG_SURFACE_FIELDS.has(field)
+  if (structural || lgGlassLevel === 'light' || typeof document === 'undefined') {
+    applyLiquidGlass(next as unknown as Partial<CustomThemeConfig>)
+    return
+  }
+  lgState = next
+  const root = document.documentElement
+  if (!next.liquidGlassEnabled) {
+    disableLiquidGlass()
+    return
+  }
+  if (!lgStyleReady) ensureLiquidGlassStyle()
+  /* Attribute writes on <html> re-match every selector in the document, so
+   * only touch the sheen gate when its own knob moved. */
+  if (field === 'liquidGlassSheen') {
+    const sheenOn = next.liquidGlassSheen > 0
+    if (sheenOn !== (root.getAttribute('data-dsu-lg-sheen') === '1')) {
+      if (sheenOn) root.setAttribute('data-dsu-lg-sheen', '1')
+      else root.removeAttribute('data-dsu-lg-sheen')
+    }
+  }
+  writeLiquidVars(root, next)
+  if (field === 'liquidGlassBase') {
+    /* A preview payload carries no theme opacities: scale 100% by the
+     * material factor, exactly as the full apply does for a partial config. */
+    const factor = Math.min(100, Math.max(0, 100 - next.liquidGlassBase)) / 100
+    const alpha = `${Math.round(factor * 100)}%`
+    for (const name of ['--dsu-surface-alpha', '--dsu-dark-alpha', '--dsu-sidebar-alpha', '--dsu-chat-alpha', '--dsu-input-alpha']) {
+      if (root.style.getPropertyValue(name) !== alpha) root.style.setProperty(name, alpha)
+    }
+  }
+  /* Refraction knobs rebuild the per-surface filter rasters — coalesced into
+   * one sweep per frame; everything else never touches layout. */
+  if (LG_LENS_FIELDS.has(field)) {
+    if (next.liquidGlassRefractionAmount > 0 && next.liquidGlassRefractionHeight > 0) {
+      startLiquidLens()
+      if (lgLensPrimed) scheduleLgSweep()
+      else {
+        lgLensPrimed = true
+        sweepLiquidLens(next)
+      }
+    } else stopLiquidLens()
+  }
+}
+
+/** Coalesce overlay-skin sweeps into the next frame. */
+function scheduleOverlaySweep(): void {
+  if (typeof window === 'undefined' || lgSkinRaf !== 0) return
+  lgSkinRaf = window.requestAnimationFrame(() => {
+    lgSkinRaf = 0
+    if (lgState !== null && lgState.liquidGlassSurfaceDialog) sweepOverlaySkin(lgState)
+  })
 }
 
 /** Remove the material and every trace of it. */
@@ -450,6 +542,12 @@ export function disableLiquidGlass(): void {
   root.removeAttribute(LG_SCROLL_FLAG)
   if (lgAnimTimer !== null && typeof window !== 'undefined') window.clearTimeout(lgAnimTimer)
   lgAnimTimer = null
+  if (lgSkinRaf !== 0 && typeof window !== 'undefined') window.cancelAnimationFrame(lgSkinRaf)
+  lgSkinRaf = 0
+  lgSkinPrimed = false
+  lgStyleReady = false
+  if (lgPointerRaf !== 0 && typeof window !== 'undefined') window.cancelAnimationFrame(lgPointerRaf)
+  lgPointerRaf = 0
   for (const surface of LG_SURFACES) root.removeAttribute(`data-dsu-lg-${surface.key}`)
   stopOverlaySkin()
   stopLgPointer()
@@ -474,6 +572,11 @@ export function flashLiquidPresetTransition(): void {
 
 /** Fields owned by the material (re-exported for the settings panel). */
 export { LG_FIELDS, LG_SURFACES }
+
+/** Drop the cached displacement-map rasters (tests; keeps cases isolated). */
+export function clearLensMapCache(): void {
+  lgLensMapCache.clear()
+}
 
 // ---------------------------------------------------------------------------
 // Edge refraction: per-element SDF displacement map + feDisplacementMap.
@@ -504,6 +607,9 @@ function scheduleLgSweep(): void {
 /** Per-element generated filter id + last rasterized-map signature. */
 const lgLensIds = new WeakMap<HTMLElement, string>()
 const lgLensSignatures = new WeakMap<HTMLElement, string>()
+/** LRU cache of rasterised displacement maps (data URLs). */
+const lgLensMapCache = new Map<string, { plain: string; red: string }>()
+const LG_LENS_MAP_CACHE_MAX = 12
 
 /** The SVG host that carries every generated filter. */
 function liquidLensDefs(): Element {
@@ -545,6 +651,16 @@ function liquidLensDefs(): Element {
 function buildLensMaps(width: number, height: number, radius: number, band: number, dome: boolean, ratio: number): { plain: string; red: string } {
   const cw = Math.max(2, Math.round(width))
   const ch = Math.max(2, Math.round(height))
+  /* Rasters are pure functions of geometry + optics: keep the last few data
+   * URLs so a dialog reopened at the same size (or several same-sized
+   * surfaces) skips the canvas loop and the PNG encode. */
+  const cacheKey = `${cw}x${ch}:${radius.toFixed(2)}:${band.toFixed(2)}:${dome ? 'D' : 'N'}:${ratio.toFixed(3)}`
+  const cached = lgLensMapCache.get(cacheKey)
+  if (cached !== undefined) {
+    lgLensMapCache.delete(cacheKey)
+    lgLensMapCache.set(cacheKey, cached)
+    return cached
+  }
   const raster = (): [HTMLCanvasElement, ImageData | null] => {
     const canvas = document.createElement('canvas')
     canvas.width = cw
@@ -638,10 +754,18 @@ function buildLensMaps(width: number, height: number, radius: number, band: numb
     canvas.getContext('2d')?.putImageData(image, 0, 0)
     return canvas.toDataURL('image/png')
   }
-  return {
+  const result = {
     plain: encode(plainCanvas, plainRaster),
     red: redPair !== null && redPair[1] !== null ? encode(redPair[0], redPair[1]) : '',
   }
+  if (result.plain !== '') {
+    lgLensMapCache.set(cacheKey, result)
+    if (lgLensMapCache.size > LG_LENS_MAP_CACHE_MAX) {
+      const oldest = lgLensMapCache.keys().next().value
+      if (oldest !== undefined) lgLensMapCache.delete(oldest)
+    }
+  }
+  return result
 }
 
 /** (Re)build the refraction filter for one element. */
@@ -884,6 +1008,17 @@ let lgPointerEl: HTMLElement | null = null
 let lgPointerX = 0
 let lgPointerY = 0
 let lgPointerBound = false
+/** Pending drag offset, written once per frame (pointermove fires faster than the display refreshes). */
+let lgPointerRaf = 0
+let lgPointerDX = 0
+let lgPointerDY = 0
+
+function cancelLgPointerFrame(): void {
+  if (lgPointerRaf !== 0 && typeof window !== 'undefined') window.cancelAnimationFrame(lgPointerRaf)
+  lgPointerRaf = 0
+  lgPointerDX = 0
+  lgPointerDY = 0
+}
 
 /** Is this element covered by an enabled press surface? */
 function isPressSurface(el: Element): boolean {
@@ -893,10 +1028,84 @@ function isPressSurface(el: Element): boolean {
     && surface.sel.some(sel => el.matches(sel)))
 }
 
+// ---------------------------------------------------------------------------
+// Press glow: the reference kit's GLOW, projected through fixed overlays.
+// ---------------------------------------------------------------------------
+
+/** Controls inside an enabled glass surface that take the press light. */
+const LG_GLOW_TARGETS = 'button, a, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="tab"]'
+/** Surfaces whose controls take the light (dialogs include adopted skin panels). */
+const LG_GLOW_SURFACES = LG_SURFACES.filter(surface => surface.key === 'dialog' || surface.key === 'menu' || surface.key === 'composer')
+/** Live glow layers (cleared on disable / teardown). */
+const lgGlowLayers = new Set<HTMLElement>()
+
+function inGlowSurface(el: Element): boolean {
+  const root = document.documentElement
+  if (root.getAttribute(LG_FLAG) !== '1') return false
+  return LG_GLOW_SURFACES.some(surface => {
+    if (root.getAttribute(`data-dsu-lg-${surface.key}`) !== '1') return false
+    if (surface.sel.some(sel => el.closest(sel) !== null)) return true
+    return surface.key === 'dialog' && el.closest(`[${SKIN_ATTR}='1']`) !== null
+  })
+}
+
+function clearLgGlows(): void {
+  for (const layer of lgGlowLayers) layer.remove()
+  lgGlowLayers.clear()
+}
+
+/**
+ * One press → one light: a fixed layer laid over the pressed control's rect
+ * (clipped to its border radius, screen-blended) with a radial disc centred on
+ * the press point; it rises, holds and spreads out, then removes itself.
+ * The layer lives on <body>, so the host's React-owned DOM is never mutated.
+ */
+function pressLgGlow(event: PointerEvent): void {
+  if (lgState === null || typeof document === 'undefined' || typeof window === 'undefined') return
+  if (event.button !== 0 || !(event.target instanceof Element)) return
+  const target = event.target.closest(LG_GLOW_TARGETS)
+  if (!(target instanceof HTMLElement)) return
+  if (target.hasAttribute('disabled') || target.getAttribute('aria-disabled') === 'true') return
+  if (!inGlowSurface(target)) return
+  const rect = target.getBoundingClientRect()
+  if (rect.width < 8 || rect.height < 8) return
+  /* A choice inside an open menu/list takes the lighter, wider selection light. */
+  const select = target.closest('[role="menu"], [role="listbox"]') !== null
+    || target.matches('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]')
+  const radius = getComputedStyle(target).borderTopLeftRadius
+  const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left))
+  const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top))
+  const layer = document.createElement('span')
+  layer.className = 'dsu-lg-glow'
+  layer.setAttribute('aria-hidden', 'true')
+  layer.style.setProperty('--dsu-lg-glow-r', radius !== '' ? radius : '12px')
+  layer.style.setProperty('--dsu-lg-glow-x', `${x}px`)
+  layer.style.setProperty('--dsu-lg-glow-y', `${y}px`)
+  layer.style.setProperty('--dsu-lg-glow-d', `${Math.round(Math.max(rect.width, rect.height) * (select ? 2.6 : 2))}px`)
+  layer.style.setProperty('--dsu-lg-glow-a', select ? '.24' : '.42')
+  layer.style.setProperty('--dsu-lg-glow-t', select ? '.7s' : '.62s')
+  layer.style.setProperty('left', `${rect.left}px`)
+  layer.style.setProperty('top', `${rect.top}px`)
+  layer.style.setProperty('width', `${rect.width}px`)
+  layer.style.setProperty('height', `${rect.height}px`)
+  const ball = document.createElement('i')
+  layer.appendChild(ball)
+  const cleanup = (): void => {
+    lgGlowLayers.delete(layer)
+    layer.remove()
+  }
+  ball.addEventListener('animationend', cleanup, { once: true })
+  /* Fallback: reduced-motion / hidden documents may never dispatch animationend. */
+  window.setTimeout(cleanup, 900)
+  lgGlowLayers.add(layer)
+  document.body.appendChild(layer)
+}
+
 /** Press ended: the CSS transition springs the surface back. */
 function releaseLgPointer(): void {
   const el = lgPointerEl
   lgPointerEl = null
+  cancelLgPointerFrame()
   if (el !== null) {
     el.style.setProperty('--dsu-lg-press', '0')
     el.style.setProperty('--dsu-lg-drag-x', '0px')
@@ -909,10 +1118,17 @@ function releaseLgPointer(): void {
 }
 
 function moveLgPointer(event: PointerEvent): void {
-  const el = lgPointerEl
-  if (el === null) return
-  el.style.setProperty('--dsu-lg-drag-x', `${Math.round(event.clientX - lgPointerX)}px`)
-  el.style.setProperty('--dsu-lg-drag-y', `${Math.round(event.clientY - lgPointerY)}px`)
+  if (lgPointerEl === null) return
+  lgPointerDX = Math.round(event.clientX - lgPointerX)
+  lgPointerDY = Math.round(event.clientY - lgPointerY)
+  if (lgPointerRaf !== 0 || typeof window === 'undefined') return
+  lgPointerRaf = window.requestAnimationFrame(() => {
+    lgPointerRaf = 0
+    const el = lgPointerEl
+    if (el === null) return
+    el.style.setProperty('--dsu-lg-drag-x', `${lgPointerDX}px`)
+    el.style.setProperty('--dsu-lg-drag-y', `${lgPointerDY}px`)
+  })
 }
 
 function pressLgPointer(event: PointerEvent): void {
@@ -936,13 +1152,16 @@ function startLgPointer(): void {
   if (lgPointerBound || typeof document === 'undefined') return
   lgPointerBound = true
   document.addEventListener('pointerdown', pressLgPointer, true)
+  document.addEventListener('pointerdown', pressLgGlow, true)
 }
 
 function stopLgPointer(): void {
   if (!lgPointerBound) return
   lgPointerBound = false
   document.removeEventListener('pointerdown', pressLgPointer, true)
+  document.removeEventListener('pointerdown', pressLgGlow, true)
   releaseLgPointer()
+  clearLgGlows()
 }
 
 // ---------------------------------------------------------------------------

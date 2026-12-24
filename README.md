@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.41.3
+# DSH LiquidGlass UI · v1.42.0
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -42,6 +42,11 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 | 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
 ![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+
+### 更新日志 · v1.42.0
+
+- **性能**：材质滑块拖动走快路径——滑杆 tick 只写变化的 CSS 变量，不再同步重扫第三方浮层；浮层 / 透镜扫描按帧合并，位移图 LRU 缓存；保存外观改为单次批量写入（不再逐字段 22 次扇出）；预设比对预计算、实时预览缩略图 memo + containment、`applyConfig` 去重写入与壁纸取色缓存；5 个 DOM 增强器合并为 1 个共享轮询器（后台暂停）；上游 WebGL 引擎同步到 v4.0.3。
+- **同款动效**：按压光斑（弹窗 / 菜单 / 输入区控件按压处亮起柔光，菜单项为轻量选择光）、GlassSwap 逐字模糊换字（玻璃下拉触发器、发送键三态标签）、第三方浮层入场 rise 一次性动画、长按确认（「恢复默认」与删除我的预设需按住约 0.6 秒，提前松手取消；支持键盘按住）。
 
 ### 更新日志 · v1.41.3
 
@@ -587,6 +592,11 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Motion | On (conversation / sidebar / selection / new conversation / settings) |
 
 ![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
+
+### v1.42.0 release notes
+
+- **Performance**: dragging a material slider now takes a fast path — each tick writes only the changed CSS variables instead of re-sweeping third-party overlays; overlay and lens sweeps coalesce per frame, displacement maps are LRU-cached; saving appearance is one batched scope write (no 22-way per-field fan-out); preset matching is precomputed, the live preview thumbnail is memoized with containment, `applyConfig` skips unchanged writes and caches wallpaper accent extraction; the five DOM enhancers share one poll ticker (paused while hidden); the upstream WebGL engine is refreshed to v4.0.3.
+- **Signature motion**: press glow (a soft light blooms at the press point of controls inside dialogs, menus and the composer; menu choices take the lighter selection light), GlassSwap letter-by-letter blur swap (glass select trigger, send-key state labels), one-shot rise entrance for adopted overlay panels, and hold-to-confirm (Reset and the preset remove action require a ~0.6 s hold; releasing early cancels; keyboard hold supported).
 
 ### v1.41.3 release notes
 

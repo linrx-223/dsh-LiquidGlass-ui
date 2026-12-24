@@ -20,6 +20,7 @@ import { DshDropdown } from '../controls/Dropdown.tsx'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassSlider } from '../controls/glass/GlassSlider.tsx'
 import { GlassAccordion, GlassButton } from '../controls/glass/GlassPrimitives.tsx'
+import { HoldButton } from '../controls/glass/HoldButton.tsx'
 import css from './LiquidGlassPanel.module.css'
 
 /** Props supplied by the appearance section (the scope actions live in index.ts). */
@@ -255,13 +256,14 @@ export function LiquidGlassPanel({
         <p className={css.lgNote}>{t('lgNote')}</p>
       </div>
       {row(`${css.row} ${css.rowDivider}`, 'lgResetTitle', 'lgResetDesc', (
-        <GlassButton
+        <HoldButton
           size="sm"
           variant="ghost"
-          onClick={() => { clearPending(); runBulk(resetLiquid()) }}
+          holdLabel={t('holdToConfirm')}
+          onConfirm={() => { clearPending(); runBulk(resetLiquid()) }}
         >
           {t('lgReset')}
-        </GlassButton>
+        </HoldButton>
       ))}
     </GlassAccordion>
   )

@@ -22,9 +22,9 @@ import {
   PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring,
 } from '../liquid-glass/upstream/controls/glass/physics.ts'
 import { roundRect, scaleOptics } from '../liquid-glass/upstream/controls/glass/draw.ts'
+import { pollEvery } from '../poll.ts'
 
-/** Poll cadence for state / theme / position sync (same family as the other enhancers). */
-const POLL_MS = 180
+/* State / theme / position sync runs on the shared poll tick (poll.ts). */
 const UNITS = 100
 const MARGIN = { x: 40, top: 40, bottom: 120 }
 /** The cap overhangs the box and bends it at rest too, so the glass always reads as glass. */
@@ -365,13 +365,13 @@ export function installGlassCheckbox(options: GlassCheckboxOptions = {}): () => 
     }
   }
 
-  const timer = setInterval(sync, POLL_MS)
+  const stopPolling = pollEvery(sync)
   if (document.readyState === 'complete') sync()
   else if (typeof window !== 'undefined') window.addEventListener('load', sync, { once: true })
 
   return () => {
     disposed = true
-    clearInterval(timer)
+    stopPolling()
     if (typeof window !== 'undefined') window.removeEventListener('load', sync)
     for (const inst of instances.values()) destroy(inst)
     instances.clear()

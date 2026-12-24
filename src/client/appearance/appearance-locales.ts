@@ -61,6 +61,7 @@ export type LiquidGlassKey =
   | 'lgRadiusTitle' | 'lgRadiusDesc'
   | 'lgShadowTitle' | 'lgShadowDesc'
   | 'lgSaveFailed' | 'lgGroupMaterial' | 'lgGroupEdge' | 'lgGroupLight'
+  | 'holdToConfirm' | 'holdDeletePreset'
 
 /** Simplified Chinese copy. */
 export const zh: Record<AppearanceKey, string> = {
@@ -210,6 +211,8 @@ export const zh: Record<AppearanceKey, string> = {
   lgShadowTitle: '投影',
   lgShadowDesc: '容器在背景上的投影强度。',
   lgSaveFailed: '有个参数没能写入设置，请重试。',
+  holdToConfirm: '按住约 0.6 秒确认，提前松手取消',
+  holdDeletePreset: '按住约 0.6 秒删除该预设，提前松手取消',
   lgGroupMaterial: '材质',
   lgGroupEdge: '边缘',
   lgGroupLight: '光影',
@@ -363,6 +366,8 @@ export const en: Record<AppearanceKey, string> = {
   lgShadowTitle: 'Drop shadow',
   lgShadowDesc: 'Strength of the shadow cast on the backdrop.',
   lgSaveFailed: 'A value was not written to the settings. Please try again.',
+  holdToConfirm: 'Hold for about 0.6 s to confirm; release early to cancel',
+  holdDeletePreset: 'Hold for about 0.6 s to delete this preset; release early to cancel',
   lgGroupMaterial: 'Material',
   lgGroupEdge: 'Edge',
   lgGroupLight: 'Light',

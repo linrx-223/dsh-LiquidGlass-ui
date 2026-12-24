@@ -14,24 +14,46 @@ import type { ThemeSection } from '../src/shared.ts'
 
 const defaults = normalizeConfig(undefined, undefined)
 
-/** Minimal fake scope: value + listeners; set/unset mutate and notify. */
-function fakeScope(initial: SettingsScopeSnapshot<ThemeSection>): SettingsScope<ThemeSection> {
+/** Minimal fake scope: value + listeners; set/unset/batch mutate and notify. */
+function fakeScope(initial: SettingsScopeSnapshot<ThemeSection>): SettingsScope<ThemeSection> & {
+  batchCalls: number
+  unsetBatchCalls: number
+} {
   let snap = initial
   const listeners = new Set<() => void>()
-  return {
+  const notify = (value: ThemeSection): void => {
+    snap = { ...snap, value }
+    for (const listener of listeners) listener()
+  }
+  const scope = {
+    batchCalls: 0,
+    unsetBatchCalls: 0,
     getSnapshot: () => snap,
-    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
-    set: async (field, value) => {
-      snap = { ...snap, value: { ...(snap.value ?? {}), [field]: value } as ThemeSection }
-      for (const listener of listeners) listener()
+    subscribe: (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn) },
+    set: async (field: string, value: unknown) => {
+      notify({ ...(snap.value ?? {}), [field]: value } as ThemeSection)
     },
-    unset: async (field) => {
+    unset: async (field: string) => {
       const value = { ...(snap.value ?? {}) } as ThemeSection
       delete (value as unknown as Record<string, unknown>)[field]
-      snap = { ...snap, value }
-      for (const listener of listeners) listener()
+      notify(value)
+    },
+    setMany: async (entries: readonly (readonly [string, unknown])[]) => {
+      scope.batchCalls += 1
+      const value = { ...(snap.value ?? {}) } as Record<string, unknown>
+      for (const [field, next] of entries) value[field] = next
+      notify(value as ThemeSection)
+      return true
+    },
+    unsetMany: async (fields: readonly string[]) => {
+      scope.unsetBatchCalls += 1
+      const value = { ...(snap.value ?? {}) } as Record<string, unknown>
+      for (const field of fields) delete value[field]
+      notify(value as ThemeSection)
+      return true
     },
   }
+  return scope
 }
 
 const loaded = (value: Partial<ThemeSection>): SettingsScopeSnapshot<ThemeSection> => ({
@@ -86,6 +108,8 @@ describe('AppearanceSettingsController', () => {
     await controller.save()
     expect(scope.getSnapshot().value?.surfaceOpacity).toBe(77)
     expect(scope.getSnapshot().value?.wallpaper).toBe('/wallpaper.png')
+    // One batched scope write carries every changed field (no per-field fan-out).
+    expect(scope.batchCalls).toBe(1)
     const state = controller.store.getSnapshot()
     expect(state.draft.surfaceOpacity).toBe(77)
     expect(state.dirty).toBe(false)
@@ -96,6 +120,7 @@ describe('AppearanceSettingsController', () => {
     const controller = new AppearanceSettingsController(scope, defaults)
     await controller.resetAll()
     expect(scope.getSnapshot().value).toEqual({})
+    expect(scope.unsetBatchCalls).toBe(1)
     // Draft now reflects the scope (empty section → loader defaults), not stale edits.
     expect(controller.store.getSnapshot().draft.wallpaper).toBe(defaults.wallpaper)
   })

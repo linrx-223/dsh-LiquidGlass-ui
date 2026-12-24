@@ -38,6 +38,8 @@ export const SKIN_ATTR = 'data-dsu-lg-skin'
 export const SKIN_HOST_ATTR = 'data-dsu-lg-skin-host'
 /** Marks adopted panels whose computed position is static (needs an anchor for pseudo layers). */
 export const SKIN_POS_ATTR = 'data-dsu-lg-skin-pos'
+/** One-shot entrance marker on a freshly adopted panel (removed when the rise ends). */
+export const SKIN_ENTER_ATTR = 'data-dsu-lg-enter'
 /** Marks an inner opaque plate flattened to transparent so the glass face shows. */
 export const FLAT_ATTR = 'data-dsu-lg-flat'
 /** Opt-out hook: this element and its subtree keep their own backgrounds. */
@@ -289,9 +291,29 @@ function collectPlateTargets(root: HTMLElement, out: Set<HTMLElement>): void {
 /** Remove every adoption attribute (material off / switch off / teardown). */
 export function clearOverlaySkin(): void {
   if (typeof document === 'undefined') return
-  for (const attr of [SKIN_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR, FLAT_ATTR]) {
+  for (const attr of [SKIN_ATTR, SKIN_HOST_ATTR, SKIN_POS_ATTR, SKIN_ENTER_ATTR, FLAT_ATTR]) {
     for (const el of document.querySelectorAll(`[${attr}]`)) el.removeAttribute(attr)
   }
+}
+
+/** Pending entrance-timeout timers per adopted panel. */
+const skinEnterTimers = new WeakMap<HTMLElement, number>()
+
+/** Play the rise entrance once on a freshly adopted panel, then clear the flag. */
+function markSkinEnter(panel: HTMLElement): void {
+  const previous = skinEnterTimers.get(panel)
+  if (previous !== undefined && typeof window !== 'undefined') window.clearTimeout(previous)
+  panel.setAttribute(SKIN_ENTER_ATTR, '1')
+  const clear = (): void => {
+    const timer = skinEnterTimers.get(panel)
+    if (timer !== undefined && typeof window !== 'undefined') window.clearTimeout(timer)
+    skinEnterTimers.delete(panel)
+    if (panel.getAttribute(SKIN_ENTER_ATTR) === '1') panel.removeAttribute(SKIN_ENTER_ATTR)
+  }
+  panel.addEventListener('animationend', (event) => {
+    if (event.target === panel) clear()
+  }, { once: true })
+  if (typeof window !== 'undefined') skinEnterTimers.set(panel, window.setTimeout(clear, 450))
 }
 
 /**
@@ -355,7 +377,10 @@ export function sweepOverlaySkin(lg?: LiquidGlassConfig | null): void {
     if (!(el instanceof HTMLElement) || !nextFlat.has(el)) el.removeAttribute(FLAT_ATTR)
   }
   for (const panel of chosen) {
-    if (panel.getAttribute(SKIN_ATTR) !== '1') panel.setAttribute(SKIN_ATTR, '1')
+    if (panel.getAttribute(SKIN_ATTR) !== '1') {
+      panel.setAttribute(SKIN_ATTR, '1')
+      markSkinEnter(panel)
+    }
     if (needsAnchor.has(panel)) {
       if (panel.getAttribute(SKIN_POS_ATTR) !== '1') panel.setAttribute(SKIN_POS_ATTR, '1')
     } else if (panel.hasAttribute(SKIN_POS_ATTR)) {
@@ -447,7 +472,7 @@ export function startOverlaySkin(): void {
   if (skinInterval === null) {
     skinInterval = window.setInterval(() => {
       if (document.visibilityState === 'visible') scheduleSkinSweepNow()
-    }, 1500)
+    }, 5000)
   }
 }
 

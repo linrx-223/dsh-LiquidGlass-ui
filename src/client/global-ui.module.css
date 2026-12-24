@@ -813,8 +813,36 @@ html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-ds
 }
 
 @keyframes dsuSendLabelIn {
-  from { max-width: 0; opacity: 0; margin-left: -4px; }
-  to { max-width: 120px; opacity: 1; margin-left: 0; }
+  from { max-width: 0; opacity: 0; margin-left: -4px; filter: blur(10px) brightness(0); transform: translateY(2px); }
+  to { max-width: 120px; opacity: 1; margin-left: 0; filter: blur(0) brightness(1); transform: none; }
+}
+
+/* 换字（参考站 GlassSwap 的 glass-letter）：每个状态用不同的 animation-name，
+   状态切换时即可重播一次 blur → 清晰。 */
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='success']::after {
+  animation-name: dsuSendLabelSwap;
+}
+
+html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send='error']::after {
+  animation-name: dsuSendLabelSwapError;
+}
+
+@keyframes dsuSendLabelSwap {
+  from { opacity: 0; filter: blur(10px) brightness(0); transform: translateY(3px); }
+}
+
+@keyframes dsuSendLabelSwapError {
+  from { opacity: 0; filter: blur(10px) brightness(0); transform: translateY(3px); }
+}
+
+@keyframes dsuSendLabelFade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-dsu-active='1'] [data-composer-card] button[class*='_primary'][data-dsu-send]::after {
+    animation-name: dsuSendLabelFade;
+  }
 }
 
 @keyframes dsuSendPulse {

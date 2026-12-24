@@ -6,12 +6,37 @@
  */
 import {
   forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState,
-  type ButtonHTMLAttributes, type ChangeEvent, type InputHTMLAttributes,
+  type ButtonHTMLAttributes, type ChangeEvent, type CSSProperties, type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { MOTION } from './motion.ts'
 import css from './GlassControls.module.css'
+
+/* ── Swap text (GlassSwap) ──────────────────────────────────────────────── */
+
+/**
+ * Text that blurs and clears in letter by letter when it changes in place
+ * (the reference kit's GlassSwap): each character is a span with a 10 ms
+ * staggered `glass-letter` animation (GlassControls.module.css). The first
+ * render is plain text; the swap only plays when the value actually moves.
+ * The animated copy is aria-hidden, with a screen-reader copy beside it.
+ */
+export function GlassSwapText({ text }: { text: string }) {
+  const [shown, setShown] = useState({ text, turn: 0 })
+  if (shown.text !== text) setShown({ text, turn: shown.turn + 1 })
+  if (shown.turn === 0) return <>{text}</>
+  return (
+    <>
+      <span key={shown.turn} aria-hidden="true">
+        {Array.from(text, (char, index) => (
+          <span key={index} data-glass-letter="" style={{ '--glass-c': index } as CSSProperties}>{char}</span>
+        ))}
+      </span>
+      <span className={css.srOnly}>{text}</span>
+    </>
+  )
+}
 
 /* ── Button ─────────────────────────────────────────────────────────────── */
 
@@ -342,7 +367,7 @@ export const GlassSelectTrigger = forwardRef<HTMLButtonElement, GlassSelectTrigg
       {...rest}
     >
       <span className={[css.selectText, placeholder ? css.selectPlaceholder : ''].filter(Boolean).join(' ')}>
-        {text === '' ? '\u00a0' : text}
+        {text === '' ? '\u00a0' : <GlassSwapText text={text} />}
       </span>
       <svg className={css.selectChevron} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M4 6.5 8 10.5 12 6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

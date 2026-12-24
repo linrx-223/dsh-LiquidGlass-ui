@@ -156,21 +156,28 @@ describe('G6 / G8 / G11 / G12 — tiers, sheen pause, transitions, rim boost', (
 
 describe('R8 — press / drag response', () => {
   it('writes press and drag variables while a menu is pressed', () => {
-    applyLiquidGlass(enabled)
-    const menu = document.createElement('div')
-    menu.setAttribute('role', 'menu')
-    const item = document.createElement('div')
-    menu.appendChild(item)
-    document.body.appendChild(menu)
-    item.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
-    expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('1')
-    window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 140, clientY: 120 }))
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('40px')
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-y')).toBe('20px')
-    window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
-    expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('0')
-    expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('0px')
-    menu.remove()
+    vi.useFakeTimers()
+    try {
+      applyLiquidGlass(enabled)
+      const menu = document.createElement('div')
+      menu.setAttribute('role', 'menu')
+      const item = document.createElement('div')
+      menu.appendChild(item)
+      document.body.appendChild(menu)
+      item.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
+      expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('1')
+      window.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 140, clientY: 120 }))
+      // Drag offsets are coalesced into one write per frame.
+      vi.advanceTimersByTime(16)
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('40px')
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-y')).toBe('20px')
+      window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+      expect(menu.style.getPropertyValue('--dsu-lg-press')).toBe('0')
+      expect(menu.style.getPropertyValue('--dsu-lg-drag-x')).toBe('0px')
+      menu.remove()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ships the transform rule gated by the menu / composer attributes', () => {

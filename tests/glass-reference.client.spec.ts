@@ -9,7 +9,7 @@
  * no 2D context) and read back the ImageData it writes.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyLiquidGlass, disableLiquidGlass } from '../src/client/liquid-glass/liquid-glass.ts'
+import { applyLiquidGlass, clearLensMapCache, disableLiquidGlass } from '../src/client/liquid-glass/liquid-glass.ts'
 
 const enabled = { liquidGlassEnabled: true } as const
 /** A 200×100 dialog with 16px corners: small enough to reason about per pixel. */
@@ -63,6 +63,7 @@ function offset(map: ImageData, x: number, y: number, channel: number): number {
 
 afterEach(() => {
   disableLiquidGlass()
+  clearLensMapCache()
   // Every dialog left behind would be rasterised again by the next test.
   for (const dialog of document.querySelectorAll('[role=dialog]')) dialog.remove()
   vi.restoreAllMocks()

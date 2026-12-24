@@ -209,6 +209,22 @@ const themeOf = (config: CustomThemeConfig): ThemeSection => ({
   darkAccent: config.darkAccent,
 })
 
+/** The batch write forms the plugin's own settings scope adds on top of the
+ * runtime interface (the appearance controller only holds that interface). */
+type BatchSettingsScope<T> = SettingsScope<T> & {
+  setMany?: (entries: readonly (readonly [string, unknown])[]) => Promise<boolean | void>
+  unsetMany?: (fields: readonly string[]) => Promise<boolean | void>
+}
+
+/** Shipped preset configs normalized to theme sections once: the active-preset
+ * check runs on every publish (each slider tick) and used to normalize all six
+ * presets on every call. */
+const PRESET_SECTIONS: readonly ThemeSection[] = PRESETS.map(preset => themeOf(normalizeConfig(undefined, preset.config)))
+
+/** True when every theme field of two sections is equal. */
+const sameThemeSection = (left: ThemeSection, right: ThemeSection): boolean =>
+  THEME_FIELDS.every(field => left[field] === right[field])
+
 /** Bridges the ui-custom settings scope onto the appearance form. */
 export class AppearanceSettingsController {
   readonly store: SnapshotStore<AppearanceSettingsState>
@@ -244,7 +260,7 @@ export class AppearanceSettingsController {
    * @param overlay - what the loader layer pins regardless of the section.
    */
   constructor(
-    private readonly scope: SettingsScope<ThemeSection>,
+    private readonly scope: BatchSettingsScope<ThemeSection>,
     private readonly defaults: CustomThemeConfig,
     private readonly onPreview: (config: CustomThemeConfig) => void,
     private readonly overlay: ThemeOverlay = {},
@@ -392,8 +408,8 @@ export class AppearanceSettingsController {
 
   /** The preset whose every theme field equals the section's, if there is one. */
   private matchingPreset(section: ThemeSection, myPresets: readonly MyPreset[]): ActivePreset | null {
-    for (const preset of PRESETS) {
-      if (this.matchesPreset(preset.config, section)) return { kind: 'shipped', id: preset.id }
+    for (let index = 0; index < PRESETS.length; index++) {
+      if (sameThemeSection(PRESET_SECTIONS[index]!, section)) return { kind: 'shipped', id: PRESETS[index]!.id }
     }
     for (const preset of myPresets) {
       if (this.matchesPreset(preset.config, section)) return { kind: 'my', id: preset.id }
@@ -551,9 +567,17 @@ export class AppearanceSettingsController {
     this.publish()
     let failed = false
     try {
-      for (const field of THEME_FIELDS) {
-        const ok = await (this.scope.unset(field) as Promise<unknown>)
-        if (ok === false) { failed = true; break }
+      const unsetMany = this.scope.unsetMany
+      if (unsetMany !== undefined) {
+        /* One mutate carries all 22 unsets: a per-field loop used to fan out
+         * into 22 full scope publications and document applies. */
+        const ok = await unsetMany.call(this.scope, THEME_FIELDS)
+        if (ok === false) failed = true
+      } else {
+        for (const field of THEME_FIELDS) {
+          const ok = await (this.scope.unset(field) as Promise<unknown>)
+          if (ok === false) { failed = true; break }
+        }
       }
     } finally {
       this.saving = false
@@ -571,11 +595,22 @@ export class AppearanceSettingsController {
     this.publish()
     let failed = false
     try {
-      for (const field of THEME_FIELDS) {
-        const next = this.draft[field]
-        if (next === this.values[field]) continue
-        const ok = await (this.scope.set(field, next) as Promise<unknown>)
-        if (ok === false) { failed = true; break }
+      const entries = THEME_FIELDS
+        .filter(field => this.draft[field] !== this.values[field])
+        .map(field => [field, this.draft[field]] as const)
+      if (entries.length > 0) {
+        const setMany = this.scope.setMany
+        if (setMany !== undefined) {
+          /* One mutate carries every changed field: a per-field loop used to
+           * fan out into one full scope publication and document apply each. */
+          const ok = await setMany.call(this.scope, entries)
+          if (ok === false) failed = true
+        } else {
+          for (const [field, next] of entries) {
+            const ok = await (this.scope.set(field, next) as Promise<unknown>)
+            if (ok === false) { failed = true; break }
+          }
+        }
       }
     } finally {
       this.saving = false

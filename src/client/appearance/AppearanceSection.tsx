@@ -16,6 +16,7 @@ import { LiquidGlassPanel } from './LiquidGlassPanel.tsx'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassSlider } from '../controls/glass/GlassSlider.tsx'
 import { GlassButton, GlassBadge, GlassCard, GlassInput, GlassSearch } from '../controls/glass/GlassPrimitives.tsx'
+import { HoldButton } from '../controls/glass/HoldButton.tsx'
 import css from './AppearanceSection.module.css'
 
 /** Props the renderer binds for the section. */
@@ -112,6 +113,8 @@ interface PresetCardProps {
   onSelect: (id: string) => void
   onRemove?: ((id: string) => void) | undefined
   removeLabel?: string | undefined
+  /** Hold-to-confirm hint for the remove action. */
+  removeHoldLabel?: string | undefined
 }
 
 /**
@@ -126,7 +129,7 @@ interface PresetCardProps {
  * card whose paint model changed needs to re-render.
  */
 const PresetCard = memo(function PresetCard({
-  id, name, description, glassLabel, active, badge, disabled, previewStyle, onSelect, onRemove, removeLabel,
+  id, name, description, glassLabel, active, badge, disabled, previewStyle, onSelect, onRemove, removeLabel, removeHoldLabel,
 }: PresetCardProps) {
   return (
     <div className={css.presetItem}>
@@ -162,15 +165,16 @@ const PresetCard = memo(function PresetCard({
         {description !== undefined ? <span className={css.presetDesc}>{description}</span> : null}
       </button>
       {onRemove !== undefined ? (
-        <button
-          type="button"
+        <HoldButton
+          plain
           className={css.presetRemove}
           aria-label={removeLabel}
           disabled={disabled}
-          onClick={() => onRemove(id)}
+          holdLabel={removeHoldLabel}
+          onConfirm={() => onRemove(id)}
         >
           ✕
-        </button>
+        </HoldButton>
       ) : null}
     </div>
   )
@@ -406,6 +410,7 @@ export function AppearanceSection({
                   previewStyle={active ? activeStyle : myThumbs[preset.id]}
                   onSelect={handleMyPreset}
                   removeLabel={translator('removeMyPreset')}
+                  removeHoldLabel={translator('holdDeletePreset')}
                   onRemove={handleRemoveMyPreset}
                 />
               )

@@ -10,6 +10,9 @@
   position: relative;
   height: 128px;
   overflow: hidden;
+  /* Isolate the mock from outer layout/paint: inline --pv-* ticks only
+   * repaint the thumbnail, never the surrounding settings page. */
+  contain: layout paint;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: var(--pv-radius, 12px);
   background-color: var(--dsu-pv-canvas);

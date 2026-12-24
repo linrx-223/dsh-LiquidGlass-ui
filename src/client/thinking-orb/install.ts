@@ -12,13 +12,12 @@
 import { createOrbRenderer, scheduleOrb, type ThinkingOrbState } from '../controls/glass/thinking-orbs.ts'
 import { detectOrbState, orbLabel } from '../controls/glass/orb-phases.ts'
 import css from './orb-runtime.module.css'
+import { pollEvery } from '../poll.ts'
 
 /** Diameter of the orb inside the running row (CSS px). */
 const ORB_SIZE = 22
 /** Gap between the pill and the status row's right edge never matters; tint = upstream default. */
 const ORB_TINT = 0.6
-/** Re-scan cadence: fast enough to feel live, cheap enough for long transcripts. */
-const POLL_MS = 160
 
 export interface ThinkingOrbOptions {
   /** Whether the enhancer is on (reads the runtime settings scope). */
@@ -53,7 +52,7 @@ export function installThinkingOrb(options: ThinkingOrbOptions): () => void {
   const size = options.size ?? ORB_SIZE
   const orbs = new Map<Element, LiveOrb>()
   let disposed = false
-  let timer: ReturnType<typeof setInterval> | undefined
+  let stopPolling: (() => void) | undefined
 
   const reducedMotion = (): boolean =>
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -210,13 +209,13 @@ export function installThinkingOrb(options: ThinkingOrbOptions): () => void {
     }
   }
 
-  timer = setInterval(sync, POLL_MS)
+  stopPolling = pollEvery(sync)
   if (typeof document !== 'undefined' && document.readyState === 'complete') sync()
   else if (typeof window !== 'undefined') window.addEventListener('load', sync, { once: true })
 
   return () => {
     disposed = true
-    if (timer !== undefined) clearInterval(timer)
+    stopPolling?.()
     if (typeof window !== 'undefined') window.removeEventListener('load', sync)
     for (const orb of orbs.values()) destroyOrb(orb)
     orbs.clear()
