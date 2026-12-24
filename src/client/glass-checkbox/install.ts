@@ -6,7 +6,9 @@
  * over it and turns into a lens while pressed. Here the same scene runs on
  * the site's shared glass-control runtime and is laid over any visible native
  * checkbox in DSH — the host's checkbox primitive, dialog acknowledgements,
- * markdown task items, third-party settings rows.
+ * third-party settings rows. Conversation transcript markdown task lists
+ * (`[data-chat-flow]` / `[data-chat-anchor-key]`) keep the host's own
+ * rendering instead of getting the glass box.
  *
  * Form semantics stay native: the real `<input>` is only made transparent
  * (`input[data-dsu-gcb-input]`), keeps its hit area, focus, keyboard
@@ -167,6 +169,8 @@ function eligible(input: HTMLInputElement, allowEnhanced = false): boolean {
   if (!allowEnhanced && input.hasAttribute('data-dsu-gcb-input')) return false
   // Code-editor search panels and the chat composer keep their own chrome.
   if (input.closest('.cm-editor, .cm-panel, .cm-search, [data-composer-card]')) return false
+  // Conversation messages (markdown task lists, chat cards) keep the native box.
+  if (input.closest('[data-chat-flow], [data-chat-anchor-key]')) return false
   if (input.closest('[hidden]') !== null) return false
   const rect = input.getBoundingClientRect()
   if (rect.width < 10 || rect.height < 10) return false

@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.41.2
+# DSH LiquidGlass UI · v1.41.3
 
 让 DSH 网页端真正可换肤：纯前端 settings 命名空间 + --dsu-* 变量注入，带液态玻璃、快捷键、用量面板与入场动效的执行层。拒绝「改 shell 源码才能生效」。
 
@@ -42,6 +42,10 @@ Dsh-LiquidGlass-ui 是 DSH Web 客户端的纯前端外观与效率插件：外�
 | 动效 | 开启（对话 / 侧栏 / 选中框 / 新建对话 / 设置） |
 
 ![外观页：实时预览与一键预设画廊](assets/preview-mini.png)
+
+### 更新日志 · v1.41.3
+
+- 玻璃复选框皮肤不再作用到对话记录里的 Markdown 任务清单（`[data-chat-flow]` / `[data-chat-anchor-key]` 内的原生复选框保留宿主原样）；设置、费用页、弹窗等处的 GlassCheckbox 玻璃复选框保持不变。
 
 ### 更新日志 · v1.41.2
 
@@ -583,6 +587,10 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 | Motion | On (conversation / sidebar / selection / new conversation / settings) |
 
 ![Appearance: live preview and the one-click preset gallery](assets/preview-mini.png)
+
+### v1.41.3 release notes
+
+- The GlassCheckbox skin no longer applies to Markdown task lists inside the conversation transcript (`[data-chat-flow]` / `[data-chat-anchor-key]` checkboxes keep the host's native rendering); GlassCheckbox stays unchanged in settings, usage pages, dialogs and other surfaces.
 
 ### v1.41.2 release notes
 

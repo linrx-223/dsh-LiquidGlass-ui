@@ -141,6 +141,24 @@ describe('GlassCheckbox native skin', () => {
     dispose()
   })
 
+  it('leaves conversation transcript checkboxes unskinned', async () => {
+    document.body.innerHTML = `
+      <div data-chat-flow>
+        <div data-chat-anchor-key="k1">
+          <ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" disabled /></li></ul>
+        </div>
+      </div>
+      <div class="_settings_row"><input type="checkbox" /></div>`
+    const dispose = installGlassCheckbox()
+    await sleep(60)
+    const chatInput = document.querySelector<HTMLInputElement>('[data-chat-flow] input')!
+    expect(chatInput.hasAttribute('data-dsu-gcb-input')).toBe(false)
+    expect(chatInput.parentElement?.querySelector('[data-dsu-gcb-box]')).toBeNull()
+    expect(document.querySelectorAll('[data-dsu-gcb-box]')).toHaveLength(1)
+    expect(document.querySelector('._settings_row input')?.hasAttribute('data-dsu-gcb-input')).toBe(true)
+    dispose()
+  })
+
   it('uses the circle cap when the host box is round and skips excluded / invisible inputs', async () => {
     document.body.innerHTML = `
       <span class="_r_control"><input type="checkbox" style="border-top-left-radius: 50%" /></span>
