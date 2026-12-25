@@ -107,8 +107,8 @@ describe('appearance page — three cards, one material', () => {
     }
   })
 
-  it('ships no 轻玻璃/毛玻璃/Mica/清透/磨砂/厚重 or developer-jargon copy', () => {
-    for (const text of ['轻玻璃', '毛玻璃', 'Mica', '不透明', '清透', '磨砂', '厚重', '参考库', 'refractionHeight', 'lgPreset', 'glass.light']) {
+  it('ships no 轻玻璃/毛玻璃/Mica/清透/厚重 or developer-jargon copy', () => {
+    for (const text of ['轻玻璃', '毛玻璃', 'Mica', '不透明', '清透', '厚重', '参考库', 'refractionHeight', 'lgPreset', 'glass.light']) {
       expect(appearanceLocales, text).not.toContain(text)
       expect(lgPanelTsx, text).not.toContain(text)
     }

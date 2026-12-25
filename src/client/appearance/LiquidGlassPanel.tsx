@@ -8,12 +8,12 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import {
   LG_NUMBERS, LG_SURFACES,
-  type LiquidGlassConfig, type LiquidGlassNumberField,
+  type LiquidGlassConfig, type LiquidGlassMaterial, type LiquidGlassNumberField,
 } from '../liquid-glass/fields.ts'
 import type { LiquidGlassKey } from './appearance-locales.ts'
 import { DshSwitch } from '../controls/Switch.tsx'
 import { GlassSlider } from '../controls/glass/GlassSlider.tsx'
-import { GlassCard } from '../controls/glass/GlassPrimitives.tsx'
+import { GlassCard, GlassSegmented, type GlassSegmentOption } from '../controls/glass/GlassPrimitives.tsx'
 import { useDebouncedWrites } from './useDebouncedWrites.ts'
 import css from './LiquidGlassPanel.module.css'
 
@@ -64,6 +64,14 @@ const ADVANCED_SLIDERS: readonly SliderSpec[] = [
 
 const EMPTY: Partial<LiquidGlassConfig> = {}
 
+/** The 玻璃材质 switch order matches the reference home page: 磨砂 / 液态 / 混合. */
+const MATERIAL_ORDER: readonly LiquidGlassMaterial[] = ['frosted', 'liquid', 'hybrid']
+const MATERIAL_LABEL: Readonly<Record<LiquidGlassMaterial, LiquidGlassKey>> = {
+  liquid: 'lgMaterialLiquid',
+  frosted: 'lgMaterialFrosted',
+  hybrid: 'lgMaterialHybrid',
+}
+
 /** Render the liquid-glass settings card. */
 export function LiquidGlassPanel({
   liquid, setLiquid, previewLiquid, writable, onResult, resetSignal = 0, t,
@@ -80,6 +88,12 @@ export function LiquidGlassPanel({
   useEffect(() => { writes.clear() }, [resetSignal])
   const enabled = writes.valueOf<boolean>('liquidGlassEnabled', false) === true
   const active = enabled && writable
+  const material = writes.valueOf<LiquidGlassMaterial>('liquidGlassMaterial', 'liquid')
+  const materialOptions: readonly GlassSegmentOption<LiquidGlassMaterial>[] = MATERIAL_ORDER.map(value => ({
+    value,
+    label: t(MATERIAL_LABEL[value]),
+    disabled: !active,
+  }))
 
   const slider = (spec: SliderSpec): ReactElement => {
     const fallback = LG_NUMBERS[spec.field][2]
@@ -125,6 +139,18 @@ export function LiquidGlassPanel({
       </div>
 
       <div className={enabled ? css.controls : `${css.controls} ${css.dim}`}>
+        <div className={css.materialRow}>
+          <div className={css.rowTitle}>{t('lgMaterialTitle')}</div>
+          <p className={css.hint}>{t('lgMaterialDesc')}</p>
+          <GlassSegmented
+            options={materialOptions}
+            value={material}
+            onChange={(next) => { writes.push('liquidGlassMaterial', next, true) }}
+            label={t('lgMaterialTitle')}
+            className={css.materialSegmented}
+          />
+        </div>
+
         <div className={css.transparency}>
           {slider(TRANSPARENCY)}
           <div className={css.scaleEnds} aria-hidden="true">

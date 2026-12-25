@@ -32,6 +32,7 @@ describe('material defaults and transparency mapping', () => {
   it('ships the reference lens defaults and only the five kept knobs', () => {
     const lg = normalizeLiquidGlass({}) as unknown as Record<string, unknown>
     expect(lg.liquidGlassEnabled).toBe(false)
+    expect(lg.liquidGlassMaterial).toBe('liquid')
     expect(lg.liquidGlassBase).toBe(0)
     expect(lg.liquidGlassBlur).toBe(2)
     expect(lg.liquidGlassRefractionAmount).toBe(24)
@@ -58,9 +59,59 @@ describe('material defaults and transparency mapping', () => {
     expect(liquidGlassSurfaceAlphaOf(20)).toBeGreaterThan(liquidGlassSurfaceAlphaOf(80))
   })
 
+  it('keeps liquidGlassMaterial to the three known values (fallback liquid)', () => {
+    expect(normalizeLiquidGlass({ liquidGlassMaterial: 'frosted' }).liquidGlassMaterial).toBe('frosted')
+    expect(normalizeLiquidGlass({ liquidGlassMaterial: 'hybrid' }).liquidGlassMaterial).toBe('hybrid')
+    expect(normalizeLiquidGlass({ liquidGlassMaterial: 'nope' }).liquidGlassMaterial).toBe('liquid')
+    expect(normalizeLiquidGlass({ liquidGlassMaterial: 42 }).liquidGlassMaterial).toBe('liquid')
+  })
+
   it('lists five surfaces (code blocks removed)', () => {
     expect(LG_SURFACES.map(surface => surface.key)).toEqual(['dialog', 'menu', 'composer', 'sidebar', 'header'])
     expect(LG_SURFACES.some(surface => surface.key === ('code' as string))).toBe(false)
+  })
+})
+
+describe('玻璃材质 — liquid / frosted / hybrid', () => {
+  it('writes the chosen material attribute and removes it on disable', () => {
+    const root = document.documentElement
+    applyLiquidGlass({ ...enabled, liquidGlassMaterial: 'frosted' })
+    expect(root.getAttribute('data-dsu-lg-material')).toBe('frosted')
+    applyLiquidGlass({ ...enabled, liquidGlassMaterial: 'hybrid' })
+    expect(root.getAttribute('data-dsu-lg-material')).toBe('hybrid')
+    applyLiquidGlass(enabled)
+    expect(root.getAttribute('data-dsu-lg-material')).toBe('liquid')
+    disableLiquidGlass()
+    expect(root.hasAttribute('data-dsu-lg-material')).toBe(false)
+  })
+
+  it('leaves the liquid recipe untouched and scales the frosted / hybrid tokens', () => {
+    const root = document.documentElement
+    applyLiquidGlass(enabled)
+    expect(root.style.getPropertyValue('--dsu-lg-blur')).toBe('2px')
+    expect(root.style.getPropertyValue('--dsu-lg-sat')).toBe('1.5')
+    expect(root.style.getPropertyValue('--dsu-lg-rim-a')).toBe('0.6')
+    expect(Number(root.style.getPropertyValue('--dsu-lg-fill'))).toBeCloseTo(0.1, 4)
+    expect(root.style.getPropertyValue('--dsu-lg-face-mul')).toBe('1')
+
+    applyLiquidGlass({ ...enabled, liquidGlassMaterial: 'frosted' })
+    expect(root.style.getPropertyValue('--dsu-lg-blur')).toBe('10px')
+    expect(root.style.getPropertyValue('--dsu-lg-sat')).toBe('1.2')
+    expect(root.style.getPropertyValue('--dsu-lg-rim-a')).toBe('0.42')
+    expect(Number(root.style.getPropertyValue('--dsu-lg-fill'))).toBeCloseTo(0.24, 4)
+    expect(root.style.getPropertyValue('--dsu-lg-face-mul')).toBe('1.8')
+
+    applyLiquidGlass({ ...enabled, liquidGlassMaterial: 'hybrid' })
+    expect(root.style.getPropertyValue('--dsu-lg-blur')).toBe('9px')
+    expect(root.style.getPropertyValue('--dsu-lg-sat')).toBe('1.3')
+    expect(root.style.getPropertyValue('--dsu-lg-rim-a')).toBe('0.95')
+    expect(Number(root.style.getPropertyValue('--dsu-lg-fill'))).toBeCloseTo(0.22, 4)
+    expect(root.style.getPropertyValue('--dsu-lg-face-mul')).toBe('1.5')
+  })
+
+  it('ships the face-multiplier hook in the material wash', () => {
+    applyLiquidGlass(enabled)
+    expect(styleText()).toContain('color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * var(--dsu-lg-face-mul, 1) * 100%), transparent)')
   })
 })
 

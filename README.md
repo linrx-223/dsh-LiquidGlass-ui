@@ -1,4 +1,4 @@
-# DSH LiquidGlass UI · v1.43.2
+# DSH LiquidGlass UI · v1.44.0
 
 DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻璃」材质，强调色、字体与动效即时生效，附带同源玻璃控件、可自定义快捷键、用量统计、历史条、用户消息 Markdown 渲染与插件市场。全部改动通过 settings 命名空间与 `--dsu-*` 变量完成，**零 shell 源码改动**。
 
@@ -41,6 +41,11 @@ DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻
 
 ### 更新日志
 
+#### v1.44.0
+
+- **新增「玻璃材质」三档**：设置 → 外观 → 液态玻璃新增「玻璃材质」分段选择——**磨砂**（柔化背景的奶白磨砂）、**液态**（默认，原有的边缘折射玻璃）、**混合**（磨砂底 + 更亮的镜面边）。三档取自 LiquidGlass-Vue v0.8.0 的 `FROSTED` / `HYBRID` 配方（`faceOf`），换算成同一套 CSS 变量：磨砂把模糊 ×5、填充 ×2.4、饱和 1.2、镜面 0.42、面高光 ×1.8；混合为 ×4.5 / ×2.2 / 1.3 / 0.95 / ×1.5；磨砂与混合的边缘折射收到 30%。新增 `liquidGlassMaterial` 字段（`liquid` / `frosted` / `hybrid`，默认 `liquid`）。
+- **「通透度」改名「透明度」**：滑杆语义不变（`liquidGlassBase` 0–100）。
+
 #### v1.43.2
 
 - **修复点击时背景模糊消失**：按压光斑（`.dsu-lg-glow`）原先在 `<body>` 上用 `mix-blend-mode: screen` 叠加；Chromium 152 下这层混合层会让同屏弹窗的 `backdrop-filter` 失效，于是每次点击玻璃表面内的按钮（设置导航、菜单项等），光斑存在的约 0.6 秒里背景会突然变清晰。光斑改为普通透明叠加的白色径向渐变，视觉不变，模糊全程保持。
@@ -52,7 +57,7 @@ DSH Web 客户端的纯前端外观与效率插件：只保留一种「液态玻
 #### v1.43.0
 
 - **外观页重构为三张卡片**：液态玻璃、配色与字体、动效。删除实时预览、一键预设画廊、背景 / 表面 / 质感区块、草稿 / 预览 / 保存模型、全屏 F2 预览与思考光球；所有改动即时生效并自动保存（滑杆 240ms 防抖，失败回滚并提示）。
-- **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 表面分叉、材质预设与 13 个参数；只留通透度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围。通透度同时派生玻璃填充与表面不透明度。
+- **只保留「液态玻璃」一种材质**：删除玻璃档位（`off` / `light` / `frosted` / `mica`）、WebGL 表面分叉、材质预设与 13 个参数；只留透明度 + 高级调节（模糊 / 折射 / 圆角 / 投影）与 5 个应用范围。透明度同时派生玻璃填充与表面不透明度。
 - **动效并入外观页**：只留界面动效总开关 + 标准 / 轻柔 / 灵动三档；删除逐区动效开关、开关款式与思考光球展示。
 - **保留 v1.42.x 的材质与性能修复**：DSH 0.3 宿主菜单材质统一、按压光斑、GlassSwap 逐字模糊换字、第三方浮层入场 rise、共享 DOM 轮询器、位移图 LRU 缓存与外观滑杆预览快路径；「恢复默认外观」改为两段式点击确认。
 - **旧配置兼容**：旧外观 / 材质 / 动效键仍可读取，但不再产生效果。
@@ -114,7 +119,7 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 外观页只有三张卡片，改动即时生效并自动保存（滑杆按 240ms 防抖落盘），没有草稿 / 预览 / 保存步骤：
 
-1. **液态玻璃**——总开关、通透度主滑杆、高级调节（模糊 / 折射 / 圆角 / 投影）与应用范围；
+1. **液态玻璃**——总开关、透明度主滑杆、高级调节（模糊 / 折射 / 圆角 / 投影）与应用范围；
 2. **配色与字体**——强调色、字体搭配、字号缩放；
 3. **动效**——界面动效总开关与标准 / 轻柔 / 灵动三档。
 
@@ -122,12 +127,13 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 
 #### 液态玻璃
 
-液态玻璃是插件里唯一的玻璃材质，渲染走同一条 CSS / SVG 路径：`backdrop-filter` 模糊与饱和 + 基于圆角 SDF 的 SVG 位移透镜（弹窗、输入框、侧边栏、顶栏）+ 1px 镜面高光 + 底部深度阴影。背景保持原版深色，材质不绘制壁纸。
+液态玻璃是插件里唯一的材质体系（液态 / 磨砂 / 混合三档），渲染走同一条 CSS / SVG 路径：`backdrop-filter` 模糊与饱和 + 基于圆角 SDF 的 SVG 位移透镜（弹窗、输入框、侧边栏、顶栏）+ 1px 镜面高光 + 底部深度阴影。背景保持原版深色，材质不绘制壁纸。
 
 - **启用液态玻璃**：总开关，默认关闭；关闭即恢复原样。
-- **通透度**（`liquidGlassBase`，0–100）：唯一的透明度滑杆。它同时派生玻璃本体的填充浓度与各表面的不透明度：
+- **玻璃材质**（`liquidGlassMaterial`，默认 `liquid`）：`frosted` 磨砂（柔和奶白）、`liquid` 液态（默认，边缘折射玻璃）、`hybrid` 混合（磨砂 + 更亮镜面边）。磨砂 / 混合的模糊、填充更重，边缘折射降到 30%。
+- **透明度**（`liquidGlassBase`，0–100）：唯一的透明度滑杆。它同时派生玻璃本体的填充浓度与各表面的不透明度：
 
-| 通透度 | 玻璃填充 | 表面不透明度 |
+| 透明度 | 玻璃填充 | 表面不透明度 |
 | --- | --- | --- |
 | 0（更实） | 0.10 | 100% |
 | 50 | 0.075 | 55% |
@@ -215,7 +221,8 @@ dsh plugin --profile web add git+https://github.com/linrx-223/dsh-LiquidGlass-ui
 | `codeFontFamily` | string | `''` | 配色与字体 | 代码字体栈；空 = 主题默认 |
 | `fontScale` | number 0.9–1.1 | `1` | 配色与字体 | 整界面字号缩放，步进 0.05 |
 | `liquidGlassEnabled` | boolean | `false` | 液态玻璃 | 材质总开关 |
-| `liquidGlassBase` | number 0–100 | `0` | 液态玻璃 | 通透度 |
+| `liquidGlassMaterial` | enum | `liquid` | 液态玻璃 | 玻璃材质：`liquid` 液态 / `frosted` 磨砂 / `hybrid` 混合 |
+| `liquidGlassBase` | number 0–100 | `0` | 液态玻璃 | 透明度 |
 | `liquidGlassBlur` | number 0–30 | `2` | 液态玻璃 · 高级 | 背景虚化半径 |
 | `liquidGlassRefractionAmount` | number 0–40 | `24` | 液态玻璃 · 高级 | 边缘折射强度 |
 | `liquidGlassRadius` | number 8–32 | `24` | 液态玻璃 · 高级 | 玻璃圆角 |
@@ -403,7 +410,7 @@ pnpm typecheck  # tsc --noEmit（对公共 registry 的 @deepseek-ai/* 版本偏
 
 - 浏览器半区先解析 `preset`（`presets.ts`），按 `DEFAULTS ← 预设 ← 配置` 合并并对每个字段做钳制（`config.ts`），再把 `--dsu-*` 自定义属性写到 `<html>`（`apply.ts`）。runner 会把 roster 行的 `config` 作为 `apply(ctx, config)` 的第二个参数传入。
 - 样式表 `custom.module.css` 消费这些变量，用比主题表更高优先级的选择器在 `body` / `body[data-ds-dark-theme]` 上重新声明主题 token，插件总是赢得级联，且不修改任何插件或 shell 源码。
-- 液态玻璃只有一条渲染路径：`liquid-glass.ts` 写 `--dsu-lg-*` 变量，并生成基于圆角矩形 SDF 的位移图交给 `feDisplacementMap` 做边缘折射；`custom.module.css` 在 `html[data-dsu-lg='1']` 下为各表面启用 `backdrop-filter` 模糊 / 饱和、镜面高光与深度阴影。通透度同时派生 `--dsu-lg-fill` 与 `--dsu-surface-alpha`。
+- 液态玻璃只有一条渲染路径：`liquid-glass.ts` 写 `--dsu-lg-*` 变量，并生成基于圆角矩形 SDF 的位移图交给 `feDisplacementMap` 做边缘折射；`custom.module.css` 在 `html[data-dsu-lg='1']` 下为各表面启用 `backdrop-filter` 模糊 / 饱和、镜面高光与深度阴影。透明度同时派生 `--dsu-lg-fill` 与 `--dsu-surface-alpha`。
 - `host-material.ts` 识别宿主 `blur(40px) saturate(150%)` 菜单材质表面并标记为菜单层；`overlay-skin.ts` 自动采纳第三方浮层并按弹窗处理；按压光斑、GlassSwap 换字、浮层入场 rise 都在同一材质层内完成。
 - 玻璃控件（`controls/glass/`）与全局 UI 层（`global-ui.module.css`）共同把参考站的玻璃语汇推广到整个壳层：开关、滑杆、输入框 / 搜索、下拉 / 选择器、按钮、卡片、徽标、分段控件、多选复选框与轻提示；控件尺寸统一适配 DSH 的 32px 标准高度。控件自身的透镜绘制使用 `liquid-glass/upstream/` 的 WebGL2 引擎（不可用时回退 CSS）。
 - 设置作用域（`settings-scope.ts`）基于 `remote.settings` 做乐观写入：带 revision 校验、失败回滚、批量写入与 unset；旧版字段在进入显式层前被过滤。外观页的滑杆用 `useDebouncedWrites` 先改本地 draft 与 CSS 变量，240ms 防抖后写入 settings，失败时回滚并提示。
@@ -462,7 +469,7 @@ MIT。视觉语言与部分算法参考以下 MIT 项目，上游文件保留其
 
 ### Overview
 
-A pure front-end appearance and productivity plugin for the DSH web client: one liquid-glass material with adjustable translucency, accent color / fonts / motion that apply live, plus a matching glass control kit, customizable keyboard shortcuts, usage statistics, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
+A pure front-end appearance and productivity plugin for the DSH web client: one liquid-glass material with adjustable transparency, accent color / fonts / motion that apply live, plus a matching glass control kit, customizable keyboard shortcuts, usage statistics, a floating history strip, user-message Markdown rendering, and a plugin marketplace. Everything is applied through the settings namespace and `--dsu-*` variables — **zero shell source edits**.
 
 The plugin is composed of seven **independent** feature modules: `appearance`, `shortcuts`, `usage`, `history`, `markdown`, `marketplace`, and `motion`. Use the `features` whitelist in the plugin config to choose which to install:
 
@@ -489,6 +496,11 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 
 ### Release notes
 
+#### v1.44.0
+
+- **New 「Glass material」 switch with three surfaces**: Settings → Appearance → Liquid glass gains a Glass material segmented control — **Frosted** (soft milky frost), **Liquid** (the default edge-lens glass) and **Hybrid** (frosted with a brighter rim). The three follow LiquidGlass-Vue v0.8.0's `FROSTED` / `HYBRID` recipes (`faceOf`), mapped onto the same CSS tokens: frosted scales blur ×5, fill ×2.4, saturation 1.2, rim 0.42, face wash ×1.8; hybrid ×4.5 / ×2.2 / 1.3 / 0.95 / ×1.5; frosted and hybrid keep 30% of the edge refraction. New `liquidGlassMaterial` field (`liquid` / `frosted` / `hybrid`, default `liquid`).
+- **Transparency label**: the former 通透度 label is now 透明度 (Transparency); same slider, same `liquidGlassBase` 0–100.
+
 #### v1.43.2
 
 - **Fix background blur vanishing on press**: the press glow (`.dsu-lg-glow`) used a `mix-blend-mode: screen` layer on `<body>`; on Chromium 152 that blend layer drops the `backdrop-filter` of every dialog on screen, so each click on a control inside a glass surface (settings nav, menu items, …) flattened the background sharp for the ~0.6s the glow lived. The glow is now a plain alpha white radial gradient — same look, and the blur stays up throughout.
@@ -500,7 +512,7 @@ When `features` is absent or empty, all seven features are enabled. An unlisted 
 #### v1.43.0
 
 - **Appearance rebuilt as three cards**: Liquid glass, Color & typography, and Motion. Live preview, the one-click preset gallery, the background / surfaces / refinement blocks, the draft-preview / Save model, fullscreen F2 preview and the thinking orb are removed; every change applies live and saves automatically (sliders debounce 240ms and roll back with a notice when a write is rejected).
-- **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL surface branch, material presets and 13 knobs are gone. What remains is Translucency plus Advanced (blur / refraction / radius / shadow) and five surfaces. Translucency drives both the glass fill and the surface opacity.
+- **One material only — liquid glass**: glass levels (`off` / `light` / `frosted` / `mica`), the WebGL surface branch, material presets and 13 knobs are gone. What remains is Transparency plus Advanced (blur / refraction / radius / shadow) and five surfaces. Transparency drives both the glass fill and the surface opacity.
 - **Motion folded into Appearance**: one master switch plus Standard / Soft / Vivid styles; per-kind toggles, switch styles and the thinking-orb showcase are removed.
 - **v1.42.x material and performance fixes kept**: DSH 0.3 host menu-material unification, press glow, GlassSwap letter-by-letter blur swap, one-shot rise for adopted overlays, the shared DOM poll ticker, the displacement-map LRU cache and the appearance-slider preview fast path; "Reset appearance" uses a two-step click confirm.
 - **Legacy config**: old appearance / material / motion keys still load but have no effect.
@@ -562,7 +574,7 @@ Then restart `dsh web`. The artifacts (`lib/`) ship in the repository, so instal
 
 The page has just three cards; every change applies live and saves automatically (sliders are debounced by 240ms). There is no draft / preview / Save step:
 
-1. **Liquid glass** — master switch, Translucency slider, Advanced (blur / refraction / radius / shadow) and Surfaces;
+1. **Liquid glass** — master switch, Transparency slider, Advanced (blur / refraction / radius / shadow) and Surfaces;
 2. **Color & typography** — accent color, font pairing, font scale;
 3. **Motion** — interface-motion master switch and Standard / Soft / Vivid styles.
 
@@ -570,12 +582,13 @@ The footer "Reset appearance" asks for a second click (valid for 3 seconds) and 
 
 #### Liquid glass
 
-Liquid glass is the only glass material in the plugin, rendered through one CSS / SVG path: `backdrop-filter` blur and saturation + an SVG displacement lens built from a rounded-rect SDF (dialogs, composer, sidebar, header) + a 1px specular rim + a bottom depth shadow. The background stays the stock dark one; the material never paints a wallpaper.
+Liquid glass is the plugin's only material family (liquid / frosted / hybrid), rendered through one CSS / SVG path: `backdrop-filter` blur and saturation + an SVG displacement lens built from a rounded-rect SDF (dialogs, composer, sidebar, header) + a 1px specular rim + a bottom depth shadow. The background stays the stock dark one; the material never paints a wallpaper.
 
 - **Enable liquid glass**: master switch, off by default; turning it off restores the stock look.
-- **Translucency** (`liquidGlassBase`, 0–100): the only opacity slider. It derives both the glass fill and each surface's opacity:
+- **Glass material** (`liquidGlassMaterial`, default `liquid`): `frosted` Frosted (soft milky), `liquid` Liquid (the default edge-lens glass), `hybrid` Hybrid (frosted with a brighter rim). Frosted / hybrid blur and fill more and keep 30% of the edge refraction.
+- **Transparency** (`liquidGlassBase`, 0–100): the only opacity slider. It derives both the glass fill and each surface's opacity:
 
-| Translucency | Glass fill | Surface opacity |
+| Transparency | Glass fill | Surface opacity |
 | --- | --- | --- |
 | 0 (more solid) | 0.10 | 100% |
 | 50 | 0.075 | 55% |
@@ -663,7 +676,8 @@ Every field is optional; explicit values win over the preset (merge order `DEFAU
 | `codeFontFamily` | string | `''` | Color & typography | Code font stack; empty = theme default |
 | `fontScale` | number 0.9–1.1 | `1` | Color & typography | Whole-UI font scale, 0.05 steps |
 | `liquidGlassEnabled` | boolean | `false` | Liquid glass | Material master switch |
-| `liquidGlassBase` | number 0–100 | `0` | Liquid glass | Translucency |
+| `liquidGlassMaterial` | enum | `liquid` | Liquid glass | Glass material: `liquid` / `frosted` / `hybrid` |
+| `liquidGlassBase` | number 0–100 | `0` | Liquid glass | Transparency |
 | `liquidGlassBlur` | number 0–30 | `2` | Liquid glass · Advanced | Backdrop blur radius |
 | `liquidGlassRefractionAmount` | number 0–40 | `24` | Liquid glass · Advanced | Edge refraction strength |
 | `liquidGlassRadius` | number 8–32 | `24` | Liquid glass · Advanced | Glass corner radius |
@@ -851,7 +865,7 @@ pnpm typecheck  # tsc --noEmit (may report public-registry @deepseek-ai/* era sk
 
 - The browser half first resolves `preset` (`presets.ts`), merges `DEFAULTS ← preset ← config` and clamps every field (`config.ts`), then writes the `--dsu-*` custom properties onto `<html>` (`apply.ts`). The runner passes the roster row's `config` to `apply(ctx, config)` as the second argument.
 - The stylesheet (`custom.module.css`) consumes these variables and re-declares the theme tokens on `body` / `body[data-ds-dark-theme]` with selectors that out-specify the theme sheets, so the plugin always wins the cascade — no plugin or shell source is modified.
-- Liquid glass has one rendering path: `liquid-glass.ts` writes the `--dsu-lg-*` variables and rasterises a rounded-rect SDF displacement map for `feDisplacementMap` edge refraction; `custom.module.css` turns on `backdrop-filter` blur / saturation, the specular rim and the depth shadow per surface under `html[data-dsu-lg='1']`. Translucency drives both `--dsu-lg-fill` and `--dsu-surface-alpha`.
+- Liquid glass has one rendering path: `liquid-glass.ts` writes the `--dsu-lg-*` variables and rasterises a rounded-rect SDF displacement map for `feDisplacementMap` edge refraction; `custom.module.css` turns on `backdrop-filter` blur / saturation, the specular rim and the depth shadow per surface under `html[data-dsu-lg='1']`. Transparency drives both `--dsu-lg-fill` and `--dsu-surface-alpha`.
 - `host-material.ts` detects host surfaces painting the `blur(40px) saturate(150%)` menu recipe and marks them for the menu tier; `overlay-skin.ts` adopts third-party overlays as dialog surfaces; press glow, GlassSwap text and the overlay rise entrance all live in the same material layer.
 - The glass control kit (`controls/glass/`) and the global UI layer (`global-ui.module.css`) extend the reference glass language across the shell: switch, slider, input / search, select / dropdown, button, card, badge, segmented control, multi-select checkbox, and toast. Controls are sized to DSH's 32px standard height. The controls' own lens drawing uses the WebGL2 engine in `liquid-glass/upstream/` and falls back to CSS when unavailable.
 - The settings scope (`settings-scope.ts`) performs optimistic writes over `remote.settings`: revision checks, rollback on rejection, batch writes, and unset; legacy fields are filtered before entering the explicit layer. Appearance sliders use `useDebouncedWrites` to update a local draft and CSS variables first, then write to settings after a 240ms debounce, rolling back with a notice if the write is rejected.

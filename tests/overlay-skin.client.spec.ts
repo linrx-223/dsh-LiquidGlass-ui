@@ -211,6 +211,6 @@ describe('material sheet — generic overlay hooks', () => {
     expect(css).toContain("[data-dsu-lg-skin-host='1']")
     expect(css).toContain("[data-dsu-lg-flat='1']{background-color:transparent!important;background-image:none!important}")
     expect(css).toContain('--dsu-lg-blur-mul:2;--dsu-lg-bright-mul:1.05;--dsu-lg-face:.06')
-    expect(css).toContain('color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * 100%), transparent)')
+    expect(css).toContain('color-mix(in srgb, white calc(var(--dsu-lg-face, 0) * var(--dsu-lg-face-mul, 1) * 100%), transparent)')
   })
 })

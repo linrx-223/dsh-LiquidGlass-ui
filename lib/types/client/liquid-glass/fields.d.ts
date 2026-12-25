@@ -71,9 +71,39 @@ export declare const LG_NUMBERS: {
 };
 /** One numeric material field (see {@link LG_NUMBERS}). */
 export type LiquidGlassNumberField = keyof typeof LG_NUMBERS;
+/**
+ * The three glass materials the 「玻璃材质」 switch offers (LiquidGlass-Vue
+ * v0.8.0 `GlassSurface`): `liquid` is the classic clear lens glass, `frosted`
+ * is the milky soft-focus glass and `hybrid` is frosted with a brighter rim.
+ */
+export declare const LG_MATERIALS: readonly ["liquid", "frosted", "hybrid"];
+/** One selectable glass material. */
+export type LiquidGlassMaterial = typeof LG_MATERIALS[number];
+/** Whether a settings value names one of the supported materials. */
+export declare const isLiquidGlassMaterial: (value: unknown) => value is LiquidGlassMaterial;
+/**
+ * Per-material scaling of the CSS material tokens.
+ *
+ * The frosted / hybrid numbers follow LiquidGlass-Vue v0.8.0 `faceOf()`
+ * (`FROSTED` / `HYBRID` in glass-surface.ts): a frosted face blurs about 5×
+ * as far as the liquid lens, drops its saturation to 1.2, lifts its tone
+ * toward the page's paper (white on a light page, near-black on a dark one —
+ * our `--dsu-lg-surface` already is that paper) and dims its rim to ≈1/3.
+ * Hybrid is the same face with the rim light ×1.5. `refraction` keeps a small
+ * edge bend (the frosted face's bezel/pull) instead of the liquid lens.
+ */
+export declare const LG_MATERIAL_TUNING: Readonly<Record<LiquidGlassMaterial, {
+    blur: number;
+    fill: number;
+    sat: number;
+    rim: number;
+    face: number;
+    refraction: number;
+}>>;
 /** The full material configuration (normalized). */
 export type LiquidGlassConfig = {
     liquidGlassEnabled: boolean;
+    liquidGlassMaterial: LiquidGlassMaterial;
 } & {
     [K in LiquidGlassNumberField]: number;
 } & {
@@ -84,6 +114,7 @@ export declare const LG_FIELDS: readonly (keyof LiquidGlassConfig)[];
 /** Shipped material defaults (the master switch is off until the user opts in). */
 export declare const LIQUID_GLASS_DEFAULTS: {
     readonly liquidGlassEnabled: false;
+    readonly liquidGlassMaterial: "liquid";
     readonly liquidGlassBase: 0;
     readonly liquidGlassBlur: 2;
     readonly liquidGlassRefractionAmount: 24;

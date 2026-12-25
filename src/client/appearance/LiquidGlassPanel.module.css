@@ -66,6 +66,18 @@
   pointer-events: none;
 }
 
+.materialRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.materialSegmented {
+  align-self: flex-start;
+}
+
 .transparency {
   display: flex;
   flex-direction: column;

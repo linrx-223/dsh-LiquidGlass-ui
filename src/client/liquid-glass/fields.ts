@@ -53,14 +53,54 @@ export const LG_NUMBERS = {
 /** One numeric material field (see {@link LG_NUMBERS}). */
 export type LiquidGlassNumberField = keyof typeof LG_NUMBERS
 
+/**
+ * The three glass materials the 「玻璃材质」 switch offers (LiquidGlass-Vue
+ * v0.8.0 `GlassSurface`): `liquid` is the classic clear lens glass, `frosted`
+ * is the milky soft-focus glass and `hybrid` is frosted with a brighter rim.
+ */
+export const LG_MATERIALS = ['liquid', 'frosted', 'hybrid'] as const
+
+/** One selectable glass material. */
+export type LiquidGlassMaterial = typeof LG_MATERIALS[number]
+
+/** Whether a settings value names one of the supported materials. */
+export const isLiquidGlassMaterial = (value: unknown): value is LiquidGlassMaterial =>
+  typeof value === 'string' && (LG_MATERIALS as readonly string[]).includes(value)
+
+/**
+ * Per-material scaling of the CSS material tokens.
+ *
+ * The frosted / hybrid numbers follow LiquidGlass-Vue v0.8.0 `faceOf()`
+ * (`FROSTED` / `HYBRID` in glass-surface.ts): a frosted face blurs about 5×
+ * as far as the liquid lens, drops its saturation to 1.2, lifts its tone
+ * toward the page's paper (white on a light page, near-black on a dark one —
+ * our `--dsu-lg-surface` already is that paper) and dims its rim to ≈1/3.
+ * Hybrid is the same face with the rim light ×1.5. `refraction` keeps a small
+ * edge bend (the frosted face's bezel/pull) instead of the liquid lens.
+ */
+export const LG_MATERIAL_TUNING: Readonly<Record<LiquidGlassMaterial, {
+  blur: number
+  fill: number
+  sat: number
+  rim: number
+  face: number
+  refraction: number
+}>> = {
+  liquid: { blur: 1, fill: 1, sat: 1.5, rim: 0.6, face: 1, refraction: 1 },
+  frosted: { blur: 5, fill: 2.4, sat: 1.2, rim: 0.42, face: 1.8, refraction: 0.3 },
+  hybrid: { blur: 4.5, fill: 2.2, sat: 1.3, rim: 0.95, face: 1.5, refraction: 0.3 },
+}
+
 /** The full material configuration (normalized). */
 export type LiquidGlassConfig = {
   liquidGlassEnabled: boolean
+  liquidGlassMaterial: LiquidGlassMaterial
 } & { [K in LiquidGlassNumberField]: number } & { [K in LiquidGlassSurfaceField]: boolean }
 
 /** Every settings field the material owns (drives reset + host preservation). */
 export const LG_FIELDS = [
   'liquidGlassEnabled',
+  'liquidGlassMaterial',
   ...Object.keys(LG_NUMBERS),
   ...LG_SURFACES.map(surface => surface.field),
 ] as readonly (keyof LiquidGlassConfig)[]
@@ -68,6 +108,7 @@ export const LG_FIELDS = [
 /** Shipped material defaults (the master switch is off until the user opts in). */
 export const LIQUID_GLASS_DEFAULTS = {
   liquidGlassEnabled: false,
+  liquidGlassMaterial: 'liquid',
   liquidGlassBase: 0,
   liquidGlassBlur: 2,
   liquidGlassRefractionAmount: 24,
@@ -111,6 +152,7 @@ export function normalizeLiquidGlass(raw: unknown): LiquidGlassConfig {
   const source = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {}
   const out = { ...LIQUID_GLASS_DEFAULTS } as Record<string, unknown>
   out.liquidGlassEnabled = source.liquidGlassEnabled === true
+  out.liquidGlassMaterial = isLiquidGlassMaterial(source.liquidGlassMaterial) ? source.liquidGlassMaterial : 'liquid'
   for (const [field, range] of Object.entries(LG_NUMBERS)) {
     out[field] = clamp(source[field], range[0], range[1], range[2])
   }

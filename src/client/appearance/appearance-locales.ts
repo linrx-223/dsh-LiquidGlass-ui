@@ -6,6 +6,7 @@ export const APPEARANCE_NS = 'ui-custom.appearance'
 /** Copy owned by the liquid-glass card (rendered inside the appearance page). */
 export type LiquidGlassKey =
   | 'lgTitle' | 'lgIntro' | 'lgToggleTitle' | 'lgToggleDesc'
+  | 'lgMaterialTitle' | 'lgMaterialDesc' | 'lgMaterialLiquid' | 'lgMaterialFrosted' | 'lgMaterialHybrid'
   | 'lgTransparencyTitle' | 'lgTransparencyDesc' | 'lgTransparencySolid' | 'lgTransparencyClear'
   | 'lgAdvanced'
   | 'lgBlurTitle' | 'lgBlurDesc' | 'lgRefractionTitle' | 'lgRefractionDesc'
@@ -81,10 +82,15 @@ export const zh: Record<AppearanceKey, string> = {
   'font.source-han.desc': '思源黑体（Noto Sans SC）界面 + Fira Code 代码，稳重清晰。',
 
   lgTitle: '液态玻璃',
-  lgIntro: '把界面换成液态玻璃材质，只保留这一种材质。',
+  lgIntro: '把界面换成玻璃材质：可选液态、磨砂或混合，并调节透明度。',
   lgToggleTitle: '启用液态玻璃',
   lgToggleDesc: '关闭后恢复系统原本的界面。',
-  lgTransparencyTitle: '通透度',
+  lgMaterialTitle: '玻璃材质',
+  lgMaterialDesc: '液态通透带边缘折射；磨砂柔和细腻；混合在磨砂上多一层亮边。',
+  lgMaterialLiquid: '液态',
+  lgMaterialFrosted: '磨砂',
+  lgMaterialHybrid: '混合',
+  lgTransparencyTitle: '透明度',
   lgTransparencyDesc: '越高，玻璃后的界面内容越明显。',
   lgTransparencySolid: '更实',
   lgTransparencyClear: '更透',
@@ -156,9 +162,14 @@ export const en: Record<AppearanceKey, string> = {
   'font.source-han.desc': 'Source Han Sans (Noto Sans SC) UI + Fira Code.',
 
   lgTitle: 'Liquid glass',
-  lgIntro: 'Turns the interface surfaces into liquid glass — the only material in the plugin.',
+  lgIntro: 'Turns the interface surfaces into glass — pick liquid, frosted or hybrid and adjust transparency.',
   lgToggleTitle: 'Enable liquid glass',
   lgToggleDesc: 'Off restores the stock interface.',
+  lgMaterialTitle: 'Glass material',
+  lgMaterialDesc: 'Liquid is clear with an edge lens; frosted is soft and milky; hybrid adds a brighter rim.',
+  lgMaterialLiquid: 'Liquid',
+  lgMaterialFrosted: 'Frosted',
+  lgMaterialHybrid: 'Hybrid',
   lgTransparencyTitle: 'Transparency',
   lgTransparencyDesc: 'Higher values let more of the content behind the glass show through.',
   lgTransparencySolid: 'Solid',

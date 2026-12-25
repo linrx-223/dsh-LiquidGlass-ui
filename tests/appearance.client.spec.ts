@@ -97,11 +97,13 @@ describe('AppearanceSection — three cards', () => {
     const headings = [...view.querySelectorAll('h3')].map(node => node.textContent)
     expect(headings).toEqual(['液态玻璃', '配色与字体', '动效'])
     const text = view.textContent ?? ''
-    expect(text).toContain('通透度')
+    expect(text).toContain('透明度')
+    expect(text).toContain('玻璃材质')
     expect(text).toContain('强调色')
     expect(text).toContain('字体搭配')
     expect(text).toContain('界面动效')
-    for (const removed of ['轻玻璃', '毛玻璃', 'Mica', '清透', '磨砂', '厚重', '一键预设', '壁纸', '实时预览', '取消预览', '参考库']) {
+    expect(text).not.toContain('轻玻璃')
+    for (const removed of ['毛玻璃', 'Mica', '清透', '厚重', '一键预设', '壁纸', '实时预览', '取消预览', '参考库']) {
       expect(text, removed).not.toContain(removed)
     }
     const buttonLabels = [...view.querySelectorAll('button')].map(node => node.textContent ?? '')
@@ -145,6 +147,25 @@ describe('AppearanceSection — three cards', () => {
     const switchButton = view.querySelector('[role="switch"][aria-label="启用液态玻璃"]') as HTMLButtonElement
     act(() => { switchButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
     expect(actions.setLiquid).toHaveBeenCalledWith('liquidGlassEnabled', false)
+  })
+
+  it('renders the 玻璃材质 switch (磨砂 / 液态 / 混合) and writes liquidGlassMaterial at once', () => {
+    const { view, actions } = renderSection({ value: { liquidGlassEnabled: true } })
+    const list = view.querySelector('[role="tablist"][aria-label="玻璃材质"]')
+    expect(list).not.toBeNull()
+    const tabs = [...list!.querySelectorAll('[role="tab"]')] as HTMLButtonElement[]
+    expect(tabs.map(tab => tab.textContent)).toEqual(['磨砂', '液态', '混合'])
+    expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false'])
+    act(() => { tabs[0].click() })
+    expect(actions.setLiquid).toHaveBeenCalledWith('liquidGlassMaterial', 'frosted')
+  })
+
+  it('disables the 玻璃材质 switch while liquid glass is off', () => {
+    const { view } = renderSection()
+    const list = view.querySelector('[role="tablist"][aria-label="玻璃材质"]')!
+    const tabs = [...list.querySelectorAll('[role="tab"]')] as HTMLButtonElement[]
+    expect(tabs).toHaveLength(3)
+    expect(tabs.every(tab => tab.disabled)).toBe(true)
   })
 
   it('disables the advanced toggle while liquid glass is off', () => {

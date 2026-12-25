@@ -19,6 +19,7 @@ import type {
  * material contract so the client normalizer and the host schema agree. */
 const LiquidGlassSchema = {
   liquidGlassEnabled: z.boolean().default(false),
+  liquidGlassMaterial: z.union(['liquid', 'frosted', 'hybrid']).default('liquid'),
   liquidGlassBase: z.number().default(0),
   liquidGlassBlur: z.number().default(2),
   liquidGlassRefractionAmount: z.number().default(24),
