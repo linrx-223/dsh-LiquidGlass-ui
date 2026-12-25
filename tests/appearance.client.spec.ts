@@ -103,6 +103,7 @@ describe('AppearanceSection — three cards', () => {
     expect(text).toContain('字体搭配')
     expect(text).toContain('界面动效')
     expect(text).not.toContain('轻玻璃')
+    expect(text).not.toContain('模糊')
     for (const removed of ['毛玻璃', 'Mica', '清透', '厚重', '一键预设', '壁纸', '实时预览', '取消预览', '参考库']) {
       expect(text, removed).not.toContain(removed)
     }
@@ -117,10 +118,11 @@ describe('AppearanceSection — three cards', () => {
     expect(headings).toEqual(['液态玻璃', '配色与字体'])
   })
 
-  it('collapses 高级调节 by default and reveals four sliders + five surface pills', () => {
+  it('collapses 高级调节 by default and reveals three sliders + five surface pills', () => {
     const { view } = renderSection({ value: { liquidGlassEnabled: true } })
-    // Only 通透度 and 字号缩放 are rendered before opening 高级调节.
+    // Only 透明度 (the former 模糊 control) and 字号缩放 are rendered before opening 高级调节.
     expect(view.querySelectorAll('[role="slider"]')).toHaveLength(2)
+    expect([...view.querySelectorAll('[role="slider"]')].map(node => node.getAttribute('aria-label'))).toEqual(['透明度', '字号缩放'])
     const toggle = view.querySelector('button[aria-expanded]') as HTMLButtonElement
     expect(toggle).not.toBeNull()
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -128,7 +130,8 @@ describe('AppearanceSection — three cards', () => {
 
     act(() => { toggle.click() })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(view.querySelectorAll('[role="slider"]')).toHaveLength(6)
+    expect(view.querySelectorAll('[role="slider"]')).toHaveLength(5)
+    expect([...view.querySelectorAll('[role="slider"]')].map(node => node.getAttribute('aria-label'))).toEqual(['透明度', '折射', '圆角', '投影', '字号缩放'])
 
     const group = view.querySelector('[role="group"]')!
     const pills = [...group.querySelectorAll('button')]

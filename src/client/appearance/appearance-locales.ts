@@ -9,7 +9,7 @@ export type LiquidGlassKey =
   | 'lgMaterialTitle' | 'lgMaterialDesc' | 'lgMaterialLiquid' | 'lgMaterialFrosted' | 'lgMaterialHybrid'
   | 'lgTransparencyTitle' | 'lgTransparencyDesc' | 'lgTransparencySolid' | 'lgTransparencyClear'
   | 'lgAdvanced'
-  | 'lgBlurTitle' | 'lgBlurDesc' | 'lgRefractionTitle' | 'lgRefractionDesc'
+  | 'lgRefractionTitle' | 'lgRefractionDesc'
   | 'lgRadiusTitle' | 'lgRadiusDesc' | 'lgShadowTitle' | 'lgShadowDesc'
   | 'lgSurfacesTitle' | 'lgSurfacesDesc'
   | 'lgSurface_dialog' | 'lgSurface_menu' | 'lgSurface_composer' | 'lgSurface_sidebar' | 'lgSurface_header'
@@ -91,12 +91,10 @@ export const zh: Record<AppearanceKey, string> = {
   lgMaterialFrosted: '磨砂',
   lgMaterialHybrid: '混合',
   lgTransparencyTitle: '透明度',
-  lgTransparencyDesc: '越高，玻璃后的界面内容越明显。',
-  lgTransparencySolid: '更实',
-  lgTransparencyClear: '更透',
+  lgTransparencyDesc: '背景虚化的半径，越高越朦胧。',
+  lgTransparencySolid: '清晰',
+  lgTransparencyClear: '朦胧',
   lgAdvanced: '高级调节',
-  lgBlurTitle: '模糊',
-  lgBlurDesc: '背景虚化的半径。',
   lgRefractionTitle: '折射',
   lgRefractionDesc: '边缘折射的强度。',
   lgRadiusTitle: '圆角',
@@ -171,12 +169,10 @@ export const en: Record<AppearanceKey, string> = {
   lgMaterialFrosted: 'Frosted',
   lgMaterialHybrid: 'Hybrid',
   lgTransparencyTitle: 'Transparency',
-  lgTransparencyDesc: 'Higher values let more of the content behind the glass show through.',
-  lgTransparencySolid: 'Solid',
-  lgTransparencyClear: 'Clear',
+  lgTransparencyDesc: 'Backdrop blur radius — higher values soften the background more.',
+  lgTransparencySolid: 'Crisp',
+  lgTransparencyClear: 'Soft',
   lgAdvanced: 'Advanced',
-  lgBlurTitle: 'Blur',
-  lgBlurDesc: 'How much the backdrop is blurred.',
   lgRefractionTitle: 'Refraction',
   lgRefractionDesc: 'Strength of the edge lens.',
   lgRadiusTitle: 'Corner radius',

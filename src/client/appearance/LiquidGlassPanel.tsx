@@ -1,9 +1,9 @@
 /**
- * The 液态玻璃 card of the appearance page: master switch, one 通透度 slider
- * and a collapsed 高级调节 disclosure (blur, refraction, radius, shadow and
- * the five surfaces). Slider drags preview through `previewLiquid` (CSS
- * variables only) and persist through `setLiquid` after a short debounce, so
- * dragging stays smooth and the remote settings service is not spammed.
+ * The 液态玻璃 card of the appearance page: master switch, 玻璃材质 switch,
+ * one 透明度 slider and a collapsed 高级调节 disclosure (refraction, radius,
+ * shadow and the five surfaces). Slider drags preview through `previewLiquid`
+ * (CSS variables only) and persist through `setLiquid` after a short debounce,
+ * so dragging stays smooth and the remote settings service is not spammed.
  */
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import {
@@ -46,17 +46,16 @@ interface SliderSpec {
 }
 
 const TRANSPARENCY: SliderSpec = {
-  field: 'liquidGlassBase',
+  field: 'liquidGlassBlur',
   title: 'lgTransparencyTitle',
   desc: 'lgTransparencyDesc',
-  min: LG_NUMBERS.liquidGlassBase[0],
-  max: LG_NUMBERS.liquidGlassBase[1],
+  min: LG_NUMBERS.liquidGlassBlur[0],
+  max: LG_NUMBERS.liquidGlassBlur[1],
   step: 1,
-  unit: '%',
+  unit: '',
 }
 
 const ADVANCED_SLIDERS: readonly SliderSpec[] = [
-  { field: 'liquidGlassBlur', title: 'lgBlurTitle', desc: 'lgBlurDesc', min: LG_NUMBERS.liquidGlassBlur[0], max: LG_NUMBERS.liquidGlassBlur[1], step: 1, unit: 'px' },
   { field: 'liquidGlassRefractionAmount', title: 'lgRefractionTitle', desc: 'lgRefractionDesc', min: LG_NUMBERS.liquidGlassRefractionAmount[0], max: LG_NUMBERS.liquidGlassRefractionAmount[1], step: 1, unit: '' },
   { field: 'liquidGlassRadius', title: 'lgRadiusTitle', desc: 'lgRadiusDesc', min: LG_NUMBERS.liquidGlassRadius[0], max: LG_NUMBERS.liquidGlassRadius[1], step: 1, unit: 'px' },
   { field: 'liquidGlassShadow', title: 'lgShadowTitle', desc: 'lgShadowDesc', min: LG_NUMBERS.liquidGlassShadow[0], max: LG_NUMBERS.liquidGlassShadow[1], step: 1, unit: '%' },

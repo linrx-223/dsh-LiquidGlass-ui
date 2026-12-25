@@ -1,7 +1,7 @@
 {
 	"name": "@linrx-223/dsh-LiquidGlass-ui",
 	"description": "客制化DSH（Custom DSH）: liquid-glass material with adjustable translucency, accent / font / motion appearance, configurable keyboard shortcuts (new conversation / model / thinking effort / composer gestures / usage panel), an app-usage panel, and entrance motion for conversations, the sidebar, and new conversations. Zero shell edits.",
-	"version": "1.44.0",
+	"version": "1.44.1",
 	"publishConfig": {
 		"access": "public"
 	},
